@@ -6,27 +6,33 @@ hero:
   tagline: Конструкции языка, готовые шаблоны, выводы платы, команды и разбор ошибок. Для учеников курса.
   actions:
     - theme: brand
-      text: Основы Verilog
-      link: /verilog/basics
+      text: С чего начать
+      link: /start/
     - theme: alt
-      text: Шаблоны схем
-      link: /patterns/
+      text: Распиновка
+      link: /board/pinout
     - theme: alt
       text: Ошибки
       link: /help/errors
 features:
+  - title: Начало
+    details: Установка программ на macOS 27.2 и Windows 11, первый проект и цикл работы make sim → make → make prog.
+    link: /start/
+  - title: Плата
+    details: Интерактивная распиновка, общие линии, файлы .cst и .sdc, правило 3,3 В.
+    link: /board/pinout
   - title: Язык
     details: Модуль, порты, числа, два вида always, case, операторы, тестбенч. И где аналогия с Arduino обманывает.
     link: /verilog/always
   - title: Шаблоны
     details: Тик, кнопка с антидребезгом, автомат, ШИМ, UART, память, PLL. Код проверен симуляцией и синтезом.
     link: /patterns/
-  - title: Плата
-    details: Выводы, общие линии, базовый .cst и правило 3,3 В.
-    link: /board/pinout
   - title: Команды и клавиши
     details: make, yosys, nextpnr, openFPGALoader, iverilog, picocom. Клавиши VS Code и Surfer.
     link: /tools/commands
+  - title: Ошибки
+    details: Сообщение yosys, nextpnr или Icarus → вероятная причина → исправление. И словарик терминов.
+    link: /help/errors
 ---
 
 ## Четыре правила, которые надо помнить всегда

@@ -18,7 +18,7 @@
 | Icarus: `Unknown module type: uart_tx` | Файл модуля не передан в `iverilog` | Добавить в `SRC`/`SIM_SRC` |
 | `port strat is not a port of tx0` / `does not have a port named 'strat'` | Опечатка в имени порта экземпляра | Имена — как в заголовке модуля |
 | `make: *** missing separator` | В Makefile пробелы вместо таба | Строки команд — с таба |
-| `command not found: yosys` | Не настроен `PATH` к OSS CAD Suite | См. урок 0, шаг 3 |
+| `command not found: yosys` | Не настроен `PATH` к OSS CAD Suite | [macOS](/start/macos#добавить-в-path) · [Windows](/start/windows#добавить-в-path-для-git-bash) |
 | Gowin: «pin is used as SSPI/MSPI/READY/DONE» | Вывод двойного назначения | Dual-Purpose Pin → use as regular IO |
 
 ## Сборка проходит, но есть предупреждение

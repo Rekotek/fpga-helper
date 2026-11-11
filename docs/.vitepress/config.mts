@@ -15,14 +15,26 @@ export default defineConfig({
   themeConfig: {
     logo: '/favicon.svg',
     nav: [
+      { text: 'Начало', link: '/start/', activeMatch: '^/start/' },
+      { text: 'Плата', link: '/board/pinout', activeMatch: '^/board/' },
       { text: 'Verilog', link: '/verilog/basics', activeMatch: '^/verilog/' },
       { text: 'Шаблоны', link: '/patterns/', activeMatch: '^/patterns/' },
-      { text: 'Плата', link: '/board/pinout', activeMatch: '^/board/' },
       { text: 'Инструменты', link: '/tools/commands', activeMatch: '^/tools/' },
       { text: 'Ошибки', link: '/help/errors', activeMatch: '^/help/' },
     ],
     // Слева — только страницы текущего раздела
     sidebar: {
+      '/start/': [
+        {
+          text: 'Начало',
+          items: [
+            { text: 'С чего начать', link: '/start/' },
+            { text: 'Установка на macOS 27.2', link: '/start/macos' },
+            { text: 'Установка на Windows 11', link: '/start/windows' },
+            { text: 'Первый проект: основы работы', link: '/start/first-project' },
+          ],
+        },
+      ],
       '/verilog/': [
         {
           text: 'Язык Verilog',

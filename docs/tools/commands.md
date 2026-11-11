@@ -63,6 +63,8 @@ picocom -b 115200 /dev/cu.usbserial-XXXX     # выход: Ctrl+A, потом Ct
 screen /dev/cu.usbserial-XXXX 115200         # выход: Ctrl+A, потом K, потом y
 ```
 
+На Windows вместо picocom — PuTTY: Connection type **Serial**, порт `COMx` из Диспетчера устройств, Speed `115200` ([установка](/start/windows)).
+
 Плата даёт два порта `usbserial`. Какой из них UART ПЛИС, проверьте на своей плате: в одном откроется консоль, другой промолчит.
 
 ## Консоль отладчика BL616

@@ -7,13 +7,15 @@
 ```
 docs/
   index.md              главная
+  start/                с чего начать: установка macOS и Windows, первый проект
   verilog/              язык: основы, always, операторы, тестбенч, Arduino → Verilog
   patterns/             шаблоны схем (код подключается из docs/snippets)
   board/                распиновка, .cst/.sdc, безопасность
   tools/                команды, Makefile, горячие клавиши
   help/                 ошибка → причина → исправление, словарик
   snippets/             проверенные .v-файлы; страницы вставляют их через <<< @/snippets/...
-  public/               favicon и Makefile для скачивания
+  public/               favicon, Makefile, pinout.html (интерактивная распиновка), fpga-start.zip
+scripts/make-starter.sh пересобирает fpga-start.zip из docs/snippets/blink и Makefile
 test/                   тестбенч шаблонов и скрипт проверки
 ```
 
