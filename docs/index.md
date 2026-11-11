@@ -13,7 +13,7 @@ hero:
       link: /patterns/
     - theme: alt
       text: Ошибки
-      link: /errors
+      link: /help/errors
 features:
   - title: Язык
     details: Модуль, порты, числа, два вида always, case, операторы, тестбенч. И где аналогия с Arduino обманывает.

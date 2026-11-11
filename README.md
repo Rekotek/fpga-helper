@@ -11,8 +11,7 @@ docs/
   patterns/             шаблоны схем (код подключается из docs/snippets)
   board/                распиновка, .cst/.sdc, безопасность
   tools/                команды, Makefile, горячие клавиши
-  errors.md             ошибка → причина → исправление
-  glossary.md           словарик
+  help/                 ошибка → причина → исправление, словарик
   snippets/             проверенные .v-файлы; страницы вставляют их через <<< @/snippets/...
   public/               favicon и Makefile для скачивания
 test/                   тестбенч шаблонов и скрипт проверки
@@ -40,5 +39,5 @@ npm run test:hdl        # проверить Verilog: нужны iverilog и yos
 ## Как добавлять материал
 
 - Новый модуль: положить в `docs/snippets/`, добавить в `test/tb_snippets.v` и `test/check.sh`, вставить на страницу через `<<< @/snippets/имя.v`.
-- Новая ошибка: строка в `docs/errors.md` (только воспроизведённые сообщения).
-- Новая страница: файл `.md` и пункт в `sidebar` в `docs/.vitepress/config.mts`.
+- Новая ошибка: строка в `docs/help/errors.md` (только воспроизведённые сообщения).
+- Новая страница: файл `.md` в папке раздела и пункт в `sidebar` этого раздела в `docs/.vitepress/config.mts`.

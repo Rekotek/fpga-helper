@@ -2,5 +2,17 @@
   "buildCommand": "npm run docs:build",
   "outputDirectory": "docs/.vitepress/dist",
   "installCommand": "npm install",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/errors",
+      "destination": "/help/errors",
+      "permanent": true
+    },
+    {
+      "source": "/glossary",
+      "destination": "/help/glossary",
+      "permanent": true
+    }
+  ]
 }
