@@ -1,0 +1,6 @@
+// Только используемые выводы
+IO_LOC  "clk" 4;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+
+IO_LOC  "led0" 15;
+IO_PORT "led0" IO_TYPE=LVCMOS33 PULL_MODE=UP DRIVE=8;

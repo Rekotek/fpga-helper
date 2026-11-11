@@ -1,0 +1,44 @@
+# FPGA под рукой
+
+Справочник по Verilog и плате Sipeed Tang Nano 20K для учеников курса FPGA. Сайт на [VitePress](https://vitepress.dev), публикуется на Vercel.
+
+## Структура
+
+```
+docs/
+  index.md              главная
+  verilog/              язык: основы, always, операторы, тестбенч, Arduino → Verilog
+  patterns/             шаблоны схем (код подключается из docs/snippets)
+  board/                распиновка, .cst/.sdc, безопасность
+  tools/                команды, Makefile, горячие клавиши
+  errors.md             ошибка → причина → исправление
+  glossary.md           словарик
+  snippets/             проверенные .v-файлы; страницы вставляют их через <<< @/snippets/...
+  public/               favicon и Makefile для скачивания
+test/                   тестбенч шаблонов и скрипт проверки
+```
+
+Код на страницах шаблонов не копируется руками: он вставляется из `docs/snippets/*.v`. Поменяли модуль — поменялся сайт.
+
+## Локально
+
+```sh
+npm install
+npm run docs:dev        # http://localhost:5173, обновляется на лету
+npm run docs:build      # собрать в docs/.vitepress/dist
+npm run test:hdl        # проверить Verilog: нужны iverilog и yosys (OSS CAD Suite)
+```
+
+## Публикация на Vercel
+
+1. Создать репозиторий на GitHub и запушить эту папку.
+2. На vercel.com: **Add New → Project → Import** этот репозиторий.
+3. Настройки подхватятся из `vercel.json` (Build: `npm run docs:build`, Output: `docs/.vitepress/dist`). Нажать **Deploy**.
+
+Дальше каждый `git push` в основную ветку пересобирает сайт сам.
+
+## Как добавлять материал
+
+- Новый модуль: положить в `docs/snippets/`, добавить в `test/tb_snippets.v` и `test/check.sh`, вставить на страницу через `<<< @/snippets/имя.v`.
+- Новая ошибка: строка в `docs/errors.md` (только воспроизведённые сообщения).
+- Новая страница: файл `.md` и пункт в `sidebar` в `docs/.vitepress/config.mts`.

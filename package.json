@@ -1,0 +1,16 @@
+{
+  "name": "fpga-pod-rukoy",
+  "version": "1.0.0",
+  "description": "Справочник по Verilog и Tang Nano 20K",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs",
+    "test:hdl": "sh test/check.sh"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  },
+  "private": true,
+  "type": "module"
+}

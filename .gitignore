@@ -1,0 +1,7 @@
+node_modules/
+docs/.vitepress/dist/
+docs/.vitepress/cache/
+*.vcd
+*.vvp
+*.json.tmp
+.DS_Store
