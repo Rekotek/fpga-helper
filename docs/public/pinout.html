@@ -252,7 +252,7 @@ const INTERNAL = [
   [10,"ms_clk0","MS5351 CLK0","Частота задаётся pll_clk O0=… в консоли BL616.","ms_clk0"],
   [11,"ms_clk1","MS5351 CLK1","pll_clk O1=…","ms_clk1"],
   [13,"ms_clk2","MS5351 CLK2","pll_clk O2=…","ms_clk2"],
-  ["33,34","tmds_clk_p","HDMI CLK ±","TLVDS_OBUF, IO_TYPE=LVDS25. Общие с LCD G[4]/G[3].","tmds_clk_p"],
+  ["33,34","tmds_clk_p","HDMI CLK ±","TLVDS_OBUF, IO_TYPE=LVDS25, в .cst каждый провод пары — своей строкой. Общие с LCD G[4]/G[3].","tmds_clk_p"],
   ["35,36","tmds_d_p[0]","HDMI D0 ±","Общие с LCD G[2]/G[1].","tmds_d_p[0]"],
   ["37,38","tmds_d_p[1]","HDMI D1 ±","Общие с LCD G[0]/R[4].","tmds_d_p[1]"],
   ["39,40","tmds_d_p[2]","HDMI D2 ±","Общие с LCD R[3]/R[2].","tmds_d_p[2]"],
@@ -359,6 +359,13 @@ function select(key){
   render(r);
 }
 
+// Дифференциальная пара: каждый провод своей строкой (_p и _n) — так понимает
+// открытый toolchain (nextpnr). Запись "33,34" одной строкой — стиль Gowin IDE.
+function diffLines(port, pins){
+  const [p, n] = String(pins).split(",");
+  const nport = port.replace("_p", "_n");
+  return `IO_LOC  "${port}" ${p};\nIO_PORT "${port}" IO_TYPE=LVDS25 PULL_MODE=NONE;\nIO_LOC  "${nport}" ${n};\nIO_PORT "${nport}" IO_TYPE=LVDS25 PULL_MODE=NONE;`;
+}
 function cstLine(port,pin,iot){
   return `IO_LOC  "${port}" ${pin};\nIO_PORT "${port}" IO_TYPE=${iot};`;
 }
@@ -367,7 +374,7 @@ function render(r){
   if (!r){ el.innerHTML = `<h3>Выберите вывод</h3><p class="empty">Нажмите на вывод на гребёнке или в таблице встроенной периферии.</p>`; return; }
   if (r.internal){
     const isDiff = String(r.pin).includes(",");
-    const snippet = isDiff ? `IO_LOC  "${r.port}" ${r.pin};\nIO_PORT "${r.port}" IO_TYPE=LVDS25 PULL_MODE=NONE DRIVE=3.5;` : cstLine(r.port, r.pin, "LVCMOS33");
+    const snippet = isDiff ? diffLines(r.port, r.pin) : cstLine(r.port, r.pin, "LVCMOS33");
     el.innerHTML = `<h3>Вывод ${r.pin} <span class="mono">${r.sig}</span></h3>
       <dl><dt>Узел</dt><dd>${r.unit}</dd><dt>Где</dt><dd>Внутри платы, на гребёнку не выведен</dd></dl>
       ${r.note?`<div class="ok">${r.note}</div>`:""}
@@ -424,7 +431,8 @@ function renderBuilder(){
 function cstText(){
   if (!builder.length) return "// добавьте выводы";
   return "// Tang Nano 20K, GW2AR-LV18QN88C8/I7\n" + builder.map(b=>{
-    const extra = b.iot==="LVDS25" ? " PULL_MODE=NONE DRIVE=3.5" : (/^led\[/.test(b.port) ? " PULL_MODE=UP DRIVE=8" : "");
+    if (b.iot==="LVDS25" && String(b.pin).includes(",")) return diffLines(b.port, b.pin);
+    const extra = b.iot==="LVDS25" ? " PULL_MODE=NONE" : (/^led\[/.test(b.port) ? " PULL_MODE=UP DRIVE=8" : "");
     return `IO_LOC  "${b.port}" ${b.pin};\nIO_PORT "${b.port}" IO_TYPE=${b.iot}${extra};`;
   }).join("\n");
 }

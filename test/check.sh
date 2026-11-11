@@ -29,3 +29,13 @@ if command -v yosys >/dev/null 2>&1; then
   done
 fi
 rm -rf "$T"
+
+echo "== Проекты уроков 10–16: компиляция для симуляции"
+T2=$(mktemp -d)
+iverilog -g2005 -o "$T2/ws.vvp"  $S/ws2812/top.v $S/ws2812/ws2812_tx.v && echo "ws2812: OK"
+iverilog -g2005 -o "$T2/i2s.vvp" $S/i2s/top.v $S/i2s/i2s_tx.v && echo "i2s: OK"
+iverilog -g2005 -o "$T2/hd.vvp"  -s top $S/hdmi/top.v $S/hdmi/video_timing.v $S/hdmi/dvi_tx.v $S/hdmi/tmds_enc.v $S/hdmi/pll_sim.v $S/hdmi/gowin_sim.v && echo "hdmi (sim models): OK"
+iverilog -g2005 -o "$T2/tx.vvp"  -s top $S/text/top.v $S/rom.v $S/hdmi/video_timing.v $S/hdmi/dvi_tx.v $S/hdmi/tmds_enc.v $S/hdmi/pll_sim.v $S/hdmi/gowin_sim.v && echo "text: OK"
+iverilog -g2005 -o "$T2/pk.vvp"  $S/packet/top.v $S/packet/packet_rx.v $S/packet/packet_tx.v $S/uart_rx.v $S/uart_tx.v && echo "packet: OK"
+iverilog -g2005 -o "$T2/lp.vvp"  test/tb_packet.v $S/packet/packet_rx.v $S/packet/packet_tx.v $S/uart_rx.v $S/uart_tx.v && (cd "$T2" && vvp -n lp.vvp) | grep -E "ПАКЕТ|ОШИБ"
+rm -rf "$T2"

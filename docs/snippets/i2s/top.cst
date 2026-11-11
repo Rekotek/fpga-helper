@@ -1,0 +1,15 @@
+// Тактовый генератор 27 МГц
+IO_LOC  "clk" 4;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+// Кнопка S1: нажата = 1
+IO_LOC  "btn_s1" 88;
+IO_PORT "btn_s1" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+// Усилитель MAX98357A: I2S и включение
+IO_LOC  "i2s_bclk" 56;
+IO_PORT "i2s_bclk" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC  "i2s_lrck" 55;
+IO_PORT "i2s_lrck" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC  "i2s_din" 54;
+IO_PORT "i2s_din" IO_TYPE=LVCMOS33 DRIVE=8;
+IO_LOC  "pa_en" 51;
+IO_PORT "pa_en" IO_TYPE=LVCMOS33 DRIVE=8;

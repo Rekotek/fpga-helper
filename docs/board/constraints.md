@@ -43,16 +43,20 @@ IO_PORT "uart_rx" IO_TYPE=LVCMOS33;
 // ---- I2S (MAX98357A) ----
 IO_LOC "i2s_bclk" 56;  IO_LOC "i2s_lrck" 55;  IO_LOC "i2s_din" 54;  IO_LOC "pa_en" 51;
 
-// ---- HDMI (в коде TLVDS_OBUF; указывается пара выводов) ----
-IO_LOC  "tmds_clk_p" 33,34;
-IO_PORT "tmds_clk_p" IO_TYPE=LVDS25 PULL_MODE=NONE DRIVE=3.5;
-IO_LOC  "tmds_d_p[0]" 35,36;
-IO_PORT "tmds_d_p[0]" IO_TYPE=LVDS25 PULL_MODE=NONE DRIVE=3.5;
-IO_LOC  "tmds_d_p[1]" 37,38;
-IO_PORT "tmds_d_p[1]" IO_TYPE=LVDS25 PULL_MODE=NONE DRIVE=3.5;
-IO_LOC  "tmds_d_p[2]" 39,40;
-IO_PORT "tmds_d_p[2]" IO_TYPE=LVDS25 PULL_MODE=NONE DRIVE=3.5;
+// ---- HDMI (в коде TLVDS_OBUF): каждый провод пары — своей строкой ----
+IO_LOC  "tmds_clk_p" 33;    IO_PORT "tmds_clk_p" IO_TYPE=LVDS25 PULL_MODE=NONE;
+IO_LOC  "tmds_clk_n" 34;    IO_PORT "tmds_clk_n" IO_TYPE=LVDS25 PULL_MODE=NONE;
+IO_LOC  "tmds_d_p[0]" 35;   IO_PORT "tmds_d_p[0]" IO_TYPE=LVDS25 PULL_MODE=NONE;
+IO_LOC  "tmds_d_n[0]" 36;   IO_PORT "tmds_d_n[0]" IO_TYPE=LVDS25 PULL_MODE=NONE;
+IO_LOC  "tmds_d_p[1]" 37;   IO_PORT "tmds_d_p[1]" IO_TYPE=LVDS25 PULL_MODE=NONE;
+IO_LOC  "tmds_d_n[1]" 38;   IO_PORT "tmds_d_n[1]" IO_TYPE=LVDS25 PULL_MODE=NONE;
+IO_LOC  "tmds_d_p[2]" 39;   IO_PORT "tmds_d_p[2]" IO_TYPE=LVDS25 PULL_MODE=NONE;
+IO_LOC  "tmds_d_n[2]" 40;   IO_PORT "tmds_d_n[2]" IO_TYPE=LVDS25 PULL_MODE=NONE;
 ```
+
+::: warning HDMI: две записи
+В примерах Sipeed для Gowin IDE пара записана одной строкой: `IO_LOC "tmds_clk_p" 33,34;`. Открытый toolchain (nextpnr) так не понимает и пишет `ERROR: Unconstrained IO:tmds_d_n_OBUF_O_2`. В курсе каждый провод пары — своей строкой, как выше. Примет ли такую запись Gowin IDE — ⚠️ проверить.
+:::
 
 ## `.sdc` — какие частоты проверять
 
@@ -69,6 +73,17 @@ create_clock -name clk -period 37.037 [get_ports {clk}]   ;# 27 МГц: 1000 / 2
 | 27 МГц | 37.037 |
 | 74,25 МГц | 13.468 |
 | 81 МГц | 12.346 |
+| 371,25 МГц | 2.694 |
+
+С PLL в `.sdc` описывают и новые такты — по имени провода (`get_nets`):
+
+```tcl
+create_clock -name clk     -period 37.037 [get_ports {clk}]
+create_clock -name clk_x5  -period 2.694  [get_nets {clk_x5}]
+create_clock -name clk_pix -period 13.468 [get_nets {clk_pix}]
+```
+
+Строк `Max frequency` в отчёте столько, сколько тактов реально тактируют триггеры, и в каждой `PASS at` должна стоять настоящая частота этого такта. Если там `27.00 MHz` у такта PLL — строки в `.sdc` нет.
 
 В отчёте ищем строку:
 
