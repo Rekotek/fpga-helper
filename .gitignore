@@ -5,3 +5,5 @@ docs/.vitepress/cache/
 *.vvp
 *.json.tmp
 .DS_Store
+test/ui_lut.json
+test/ui_pll.v

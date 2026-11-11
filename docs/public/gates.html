@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор вентилей · Урок 2</title>
+<style>
+  :root {
+    --bg: #F7F5EF; --ink: #14213D; --muted: #5B6476; --line: #D9D4C7; --card: #FFFFFF;
+    --fpga: #2F6FB0; --fpga-soft: #E3ECF6; --mcu: #D9772B; --mcu-soft: #FBEADB;
+    --zero: #B9B3A5; --good: #2E8B57; --bad: #C0392B;
+    --track: #E9E5DA; --knob: #FFFFFF; --code-bg: #F3F1EA; --row-line: #EFEBE1; --lamp-off: #F1EEE6; --lamp-off-ink: #9A9384; --btn-bg: #FFFFFF; --unk: #C9C3B4;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #202127; --ink: #dfdfd6; --muted: #98989f; --line: #3c3f44; --card: #1b1b1f;
+    --fpga: #7fb0e6; --fpga-soft: #22344a; --mcu: #F0954E; --mcu-soft: #4D3220;
+    --zero: #5b5f66; --good: #5CC08A; --bad: #ef6b5d;
+    --track: #2c2f35; --knob: #3a3d44; --code-bg: #25262b; --row-line: #2c2f35; --lamp-off: #2c2f35; --lamp-off-ink: #8a8a90; --btn-bg: #25262b; --unk: #5b5f66;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: transparent; color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 16px; line-height: 1.45; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 2px 2px 8px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 700; font-size: 26px; margin: 0; letter-spacing: -0.01em; }
+  .tag { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 500; font-size: 13px; color: var(--fpga); background: var(--fpga-soft); padding: 4px 10px; border-radius: 999px; }
+  .lead { color: var(--muted); margin: 4px 0 0; }
+  .modes { display: inline-flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .modes button { border: 0; background: transparent; font: 600 14px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); padding: 7px 14px; border-radius: 8px; cursor: pointer; }
+  .modes button[aria-pressed="true"] { background: var(--fpga); color: #fff; }
+  .grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: 16px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .card h2 { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 600; font-size: 16px; margin: 0 0 12px; }
+  .gates { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
+  .gates button { font: 600 14px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; padding: 9px 0; border-radius: 9px; border: 1.5px solid var(--line); background: var(--btn-bg); color: var(--ink); cursor: pointer; }
+  .gates button[aria-pressed="true"] { border-color: var(--fpga); background: var(--fpga-soft); color: var(--fpga); }
+  .gates button:disabled { opacity: .45; cursor: default; }
+  .stage { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; }
+  .switches { display: flex; flex-direction: column; gap: 28px; }
+  .sw { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; user-select: none; background: none; border: 0; padding: 0; font: inherit; color: inherit; }
+  .sw .name { font: 600 13px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .sw .track { width: 74px; height: 38px; border-radius: 999px; background: var(--track); position: relative; transition: background .15s; border: 1.5px solid var(--line); }
+  .sw .knob { position: absolute; top: 3px; left: 3px; width: 30px; height: 30px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; display: grid; place-items: center; font: 700 15px ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; color: var(--muted); }
+  .sw.on .track { background: var(--fpga); border-color: var(--fpga); }
+  .sw.on .knob { left: 39px; color: var(--fpga); }
+  .sw .volt { font: 400 12px ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; color: var(--muted); }
+  .sw:focus-visible .track { outline: 3px solid var(--mcu); outline-offset: 2px; }
+  svg { width: 100%; height: auto; display: block; }
+  .code { margin-top: 10px; font: 400 15px ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; background: var(--code-bg); border-radius: 9px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; }
+  .code .kw { color: var(--fpga); font-weight: 600; }
+  .board { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; color: var(--muted); flex-wrap: wrap; }
+  .board input { width: 18px; height: 18px; accent-color: var(--mcu); }
+  .board .pin { font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; color: var(--ink); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font: 400 17px ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; text-align: center; }
+  th { font: 600 13px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); padding: 6px 4px; border-bottom: 1.5px solid var(--line); }
+  td { padding: 9px 4px; border-bottom: 1px solid var(--row-line); }
+  tr.cur td { background: var(--fpga-soft); }
+  tr.cur td:first-child { border-radius: 8px 0 0 8px; } tr.cur td:last-child { border-radius: 0 8px 8px 0; }
+  td.y { font-weight: 600; }
+  td.y.one { color: var(--mcu); }
+  td.y.unk { color: var(--unk); }
+  .hint { font-size: 13.5px; color: var(--muted); margin: 10px 0 0; }
+  .row-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .btn { font: 600 14px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; padding: 8px 14px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--btn-bg); color: var(--ink); cursor: pointer; }
+  .btn.primary { background: var(--fpga); color: #fff; border-color: var(--fpga); }
+  .quiz { display: none; margin-top: 14px; }
+  .quiz.show { display: block; }
+  .quiz p { margin: 0 0 8px; }
+  .verdict { min-height: 24px; font-weight: 700; margin-top: 8px; }
+  .verdict.ok { color: var(--good); } .verdict.no { color: var(--bad); }
+  .score { font: 600 13px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); }
+  .keys { font-size: 12.5px; color: var(--muted); margin-top: 16px; }
+  kbd { font: 600 12px ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; background: var(--btn-bg); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; }
+  .wire { transition: stroke .12s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+    </div>
+    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div class="modes" role="group" aria-label="Режим">
+        <button id="modeExplore" aria-pressed="true">Изучать</button>
+        <button id="modeQuiz" aria-pressed="false">Угадай вентиль</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="Схема">
+      <div class="gates" id="gates" role="group" aria-label="Вентиль"></div>
+      <div class="stage">
+        <div class="switches">
+          <button class="sw" id="swA" aria-label="Вход a (кнопка S1)" aria-pressed="false">
+            <span class="name">a · S1</span><span class="track"><span class="knob">0</span></span><span class="volt">0 В</span>
+          </button>
+          <button class="sw" id="swB" aria-label="Вход b (кнопка S2)" aria-pressed="false">
+            <span class="name">b · S2</span><span class="track"><span class="knob">0</span></span><span class="volt">0 В</span>
+          </button>
+        </div>
+        <svg id="circuit" viewBox="0 0 520 220" role="img" aria-label="Схема вентиля"></svg>
+      </div>
+      <div class="code" id="code"></div>
+      <label class="board">
+        <input type="checkbox" id="boardMode">
+        Как на нашей плате: светодиод горит при 0, поэтому на вывод идёт ~y
+        <span class="pin" id="pinInfo"></span>
+      </label>
+    </section>
+
+    <section class="card" aria-label="Таблица истинности">
+      <h2 id="tableTitle">Таблица истинности</h2>
+      <table>
+        <thead><tr><th>a</th><th>b</th><th>y</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <p class="hint" id="tableHint">«?» — это сочетание вы ещё не пробовали. Текущая строка подсвечена.</p>
+      <div class="row-btns">
+        <button class="btn" id="resetTable">Очистить таблицу</button>
+        <button class="btn" id="fillTable">Показать всю</button>
+      </div>
+      <div class="quiz" id="quiz">
+        <p><b>Какой это вентиль?</b> Пробуйте входы, пока не будете уверены, потом выберите ответ.</p>
+        <div class="gates" id="answers" role="group" aria-label="Ответ"></div>
+        <div class="verdict" id="verdict" aria-live="polite"></div>
+        <div class="row-btns">
+          <button class="btn primary" id="nextQuiz">Следующий вентиль</button>
+          <span class="score" id="score"></span>
+        </div>
+      </div>
+      <p class="keys">Клавиши: <kbd>A</kbd> <kbd>B</kbd> — входы, <kbd>1</kbd>–<kbd>6</kbd> — вентиль.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+const GATES = {
+  NOT:  { f: (a, b) => a ^ 1,       expr: '~a',       ru: 'НЕ',               two: false },
+  AND:  { f: (a, b) => a & b,       expr: 'a & b',    ru: 'И',                two: true },
+  OR:   { f: (a, b) => a | b,       expr: 'a | b',    ru: 'ИЛИ',              two: true },
+  XOR:  { f: (a, b) => a ^ b,       expr: 'a ^ b',    ru: 'исключающее ИЛИ',  two: true },
+  NAND: { f: (a, b) => (a & b) ^ 1, expr: '~(a & b)', ru: 'И-НЕ',             two: true },
+  NOR:  { f: (a, b) => (a | b) ^ 1, expr: '~(a | b)', ru: 'ИЛИ-НЕ',           two: true },
+};
+const NAMES = Object.keys(GATES);
+const state = { a: 0, b: 0, gate: 'AND', seen: new Set(), mode: 'explore', hidden: null, answered: false, right: 0, total: 0, board: false };
+
+const $ = id => document.getElementById(id);
+const C = {};
+function readColors() {
+  const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  Object.assign(C, { one: v('--fpga'), zero: v('--zero'), ink: v('--ink'), body: v('--fpga-soft'), lamp: v('--mcu'),
+    muted: v('--muted'), off: v('--lamp-off'), offInk: v('--lamp-off-ink'), card: v('--card') });
+}
+readColors();
+
+function makeButtons(container, onClick) {
+  container.innerHTML = '';
+  NAMES.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.textContent = n; b.dataset.gate = n; b.title = GATES[n].ru + ' (' + (i + 1) + ')';
+    b.addEventListener('click', () => onClick(n));
+    container.appendChild(b);
+  });
+}
+
+function currentGate() { return state.mode === 'quiz' ? state.hidden : state.gate; }
+
+function gateSvg(name, a, b, y, hidden) {
+  const bx = 200, by = 60, col = v => v ? C.one : C.zero;
+  const g = GATES[name];
+  const curvy = ['OR', 'NOR', 'XOR'].includes(name), boxy = ['AND', 'NAND'].includes(name);
+  const bub = ['NOT', 'NAND', 'NOR'].includes(name);
+  let body, tip;
+  if (hidden) { body = `<rect x="${bx}" y="${by}" width="110" height="100" rx="14" fill="${C.body}" stroke="${C.ink}" stroke-width="2"/><text x="${bx + 55}" y="${by + 64}" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="700" font-size="44" fill="${C.one}">?</text>`; tip = bx + 110; }
+  else if (name === 'NOT') { body = `<path d="M${bx} ${by}L${bx + 92} ${by + 50}L${bx} ${by + 100}Z" fill="${C.body}" stroke="${C.ink}" stroke-width="2"/>`; tip = bx + 92; }
+  else if (boxy) { body = `<path d="M${bx} ${by}H${bx + 60}A50 50 0 0 1 ${bx + 60} ${by + 100}H${bx}Z" fill="${C.body}" stroke="${C.ink}" stroke-width="2"/>`; tip = bx + 110; }
+  else { body = `<path d="M${bx} ${by}Q${bx + 40} ${by + 50} ${bx} ${by + 100}Q${bx + 88} ${by + 100} ${bx + 124} ${by + 50}Q${bx + 88} ${by} ${bx} ${by}Z" fill="${C.body}" stroke="${C.ink}" stroke-width="2"/>`; tip = bx + 124;
+    if (name === 'XOR') body = `<path d="M${bx - 16} ${by}Q${bx + 24} ${by + 50} ${bx - 16} ${by + 100}" fill="none" stroke="${C.ink}" stroke-width="2"/>` + body; }
+  let oe = tip;
+  if (!hidden && bub) { body += `<circle cx="${tip + 8}" cy="${by + 50}" r="8" fill="${C.card}" stroke="${C.ink}" stroke-width="2"/>`; oe = tip + 16; }
+  const ie = hidden ? bx : curvy ? bx + 16 : bx;
+  const twoIn = hidden || g.two;
+  let wires = '';
+  if (twoIn) {
+    wires += `<path class="wire" d="M0 ${by + 25}H${ie}" stroke="${col(a)}" stroke-width="5" fill="none"/>`;
+    wires += `<path class="wire" d="M0 ${by + 75}H${ie}" stroke="${col(b)}" stroke-width="5" fill="none"/>`;
+  } else {
+    wires += `<path class="wire" d="M0 ${by + 25}H40V${by + 50}H${ie}" stroke="${col(a)}" stroke-width="5" fill="none"/>`;
+    wires += `<path d="M0 ${by + 75}H40" stroke="${C.zero}" stroke-width="3" stroke-dasharray="4 5" fill="none"/>`;
+    wires += `<text x="48" y="${by + 80}" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="${C.muted}">b не нужен</text>`;
+  }
+  const lx = 448, ly = by + 50;
+  wires += `<path class="wire" d="M${oe} ${ly}H${lx - 30}" stroke="${col(y)}" stroke-width="5" fill="none"/>`;
+  const lamp = `${y ? `<circle cx="${lx}" cy="${ly}" r="44" fill="${C.lamp}" opacity="0.18"/><circle cx="${lx}" cy="${ly}" r="34" fill="${C.lamp}" opacity="0.22"/>` : ''}
+    <circle cx="${lx}" cy="${ly}" r="26" fill="${y ? C.lamp : C.off}" stroke="${C.ink}" stroke-width="2"/>
+    <text x="${lx}" y="${ly + 7}" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-weight="600" font-size="20" fill="${y ? '#fff' : C.offInk}">${y}</text>`;
+  const labels = `<text x="${(oe + lx - 30) / 2}" y="${ly - 12}" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="15" fill="${C.ink}">y</text>
+    <text x="${lx}" y="${ly + 54}" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" fill="${C.muted}">${y ? 'горит' : 'не горит'}</text>`;
+  const title = hidden ? '' : `<text x="${bx + (tip - bx) / 2 - (curvy ? 0 : 6)}" y="${by - 14}" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-weight="600" font-size="16" fill="${C.ink}">${name}</text>`;
+  return wires + body + lamp + labels + title;
+}
+
+function render() {
+  const name = currentGate();
+  const g = GATES[name];
+  const a = state.a, b = g.two || state.mode === 'quiz' ? state.b : 0;
+  const y = g.f(state.a, state.b);
+  const rowKey = name + ':' + (g.two ? `${state.a}${state.b}` : `${state.a}`);
+  state.seen.add(rowKey);
+
+  // switches
+  [['swA', state.a], ['swB', state.b]].forEach(([id, v]) => {
+    const el = $(id); el.classList.toggle('on', !!v); el.setAttribute('aria-pressed', v ? 'true' : 'false');
+    el.querySelector('.knob').textContent = v; el.querySelector('.volt').textContent = v ? '3,3 В' : '0 В';
+  });
+  const bDim = state.mode === 'explore' && !g.two;
+  $('swB').style.opacity = bDim ? .4 : 1;
+
+  $('circuit').innerHTML = gateSvg(name, state.a, state.b, y, state.mode === 'quiz');
+  $('circuit').setAttribute('aria-label', state.mode === 'quiz' ? `Неизвестный вентиль: a=${state.a}, b=${state.b}, y=${y}` : `${name}: a=${state.a}, b=${state.b}, y=${y}`);
+
+  // code
+  const expr = state.mode === 'quiz' ? '???' : g.expr;
+  $('code').innerHTML = `<span class="kw">assign</span> y = ${escapeHtml(expr)};` + (state.board ? `<br><span class="kw">assign</span> led = ~y;   <span style="color:var(--muted)">// светодиод горит по нулю</span>` : '');
+  $('pinInfo').textContent = state.board ? `led = ~y = ${y ^ 1} → на выводе ${y ^ 1 ? '3,3 В' : '0 В'}, светодиод ${y ? 'горит' : 'не горит'}` : '';
+
+  // gate buttons
+  document.querySelectorAll('#gates button').forEach(btn => {
+    btn.setAttribute('aria-pressed', btn.dataset.gate === state.gate && state.mode === 'explore' ? 'true' : 'false');
+    btn.disabled = state.mode === 'quiz';
+  });
+
+  // table
+  $('tableTitle').textContent = state.mode === 'quiz' ? 'Таблица неизвестного вентиля' : `Таблица истинности: ${name} (${g.ru})`;
+  const rows = (g.two || state.mode === 'quiz') ? [[0,0],[0,1],[1,0],[1,1]] : [[0,null],[1,null]];
+  const thead = document.querySelector('thead tr');
+  thead.innerHTML = rows[0][1] === null ? '<th>a</th><th>y</th>' : '<th>a</th><th>b</th><th>y</th>';
+  $('tbody').innerHTML = rows.map(([ra, rb]) => {
+    const key = name + ':' + (rb === null ? `${ra}` : `${ra}${rb}`);
+    const known = state.seen.has(key);
+    const ry = g.f(ra, rb ?? 0);
+    const cur = ra === state.a && (rb === null || rb === state.b);
+    return `<tr class="${cur ? 'cur' : ''}"><td>${ra}</td>${rb === null ? '' : `<td>${rb}</td>`}<td class="y ${known ? (ry ? 'one' : '') : 'unk'}">${known ? ry : '?'}</td></tr>`;
+  }).join('');
+
+  $('quiz').classList.toggle('show', state.mode === 'quiz');
+  $('fillTable').style.display = state.mode === 'quiz' ? 'none' : '';
+  $('score').textContent = state.total ? `Угадано: ${state.right} из ${state.total}` : '';
+}
+
+function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+function setGate(n) { if (state.mode !== 'explore') return; state.gate = n; render(); }
+function toggle(k) { state[k] ^= 1; render(); }
+
+function newQuiz() {
+  let n; do { n = NAMES.filter(x => x !== 'NOT')[Math.floor(Math.random() * 5)]; } while (n === state.hidden);
+  state.hidden = n; state.answered = false;
+  [...state.seen].filter(k => k.startsWith(n + ':')).forEach(k => state.seen.delete(k));
+  $('verdict').textContent = ''; $('verdict').className = 'verdict';
+  document.querySelectorAll('#answers button').forEach(b => { b.disabled = false; b.setAttribute('aria-pressed', 'false'); });
+  render();
+}
+
+function answer(n) {
+  if (state.answered) return;
+  state.answered = true; state.total++;
+  const ok = n === state.hidden; if (ok) state.right++;
+  document.querySelectorAll('#answers button').forEach(b => { b.disabled = true; b.setAttribute('aria-pressed', b.dataset.gate === state.hidden ? 'true' : 'false'); });
+  const v = $('verdict');
+  v.className = 'verdict ' + (ok ? 'ok' : 'no');
+  v.textContent = ok ? `Верно, это ${state.hidden}: y = ${GATES[state.hidden].expr}` : `Нет, это ${state.hidden}: y = ${GATES[state.hidden].expr}. Сравните таблицы.`;
+  render();
+}
+
+function setMode(m) {
+  state.mode = m;
+  $('modeExplore').setAttribute('aria-pressed', m === 'explore' ? 'true' : 'false');
+  $('modeQuiz').setAttribute('aria-pressed', m === 'quiz' ? 'true' : 'false');
+  if (m === 'quiz') newQuiz(); else render();
+}
+
+makeButtons($('gates'), setGate);
+makeButtons($('answers'), answer);
+$('answers').querySelector('[data-gate="NOT"]').remove();
+$('swA').addEventListener('click', () => toggle('a'));
+$('swB').addEventListener('click', () => toggle('b'));
+$('modeExplore').addEventListener('click', () => setMode('explore'));
+$('modeQuiz').addEventListener('click', () => setMode('quiz'));
+$('nextQuiz').addEventListener('click', newQuiz);
+$('boardMode').addEventListener('change', e => { state.board = e.target.checked; render(); });
+$('resetTable').addEventListener('click', () => { const n = currentGate(); [...state.seen].filter(k => k.startsWith(n + ':')).forEach(k => state.seen.delete(k)); render(); });
+$('fillTable').addEventListener('click', () => { const n = currentGate(); ['0','1','00','01','10','11'].forEach(s => state.seen.add(n + ':' + s)); render(); });
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === 'ф') toggle('a');
+  else if (k === 'b' || k === 'и') toggle('b');
+  else if (/^[1-6]$/.test(k)) setGate(NAMES[+k - 1]);
+});
+render();
+
+// --- Встраивание в сайт: тема как у сайта (высоту окна подгоняет сам сайт) ---
+(function () {
+  function syncTheme() {
+    try {
+      const dark = parent.document.documentElement.classList.contains("dark");
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      readColors(); render();
+    } catch (e) {}
+  }
+  syncTheme();
+  try { new MutationObserver(syncTheme).observe(parent.document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+})();
+</script>
+</body>
+</html>

@@ -8,13 +8,13 @@
 docs/
   index.md              главная
   start/                с чего начать: установка macOS и Windows, первый проект
-  verilog/              язык: основы, always, операторы, тестбенч, Arduino → Verilog
+  verilog/              язык: основы, always, операторы, симулятор вентилей, тестбенч, Arduino → Verilog
   patterns/             шаблоны схем (код подключается из docs/snippets)
-  board/                распиновка, .cst/.sdc, безопасность
-  tools/                команды, Makefile, горячие клавиши
+  board/                что такое ПЛИС, LUT-конструктор, распиновка, .cst/.sdc, безопасность
+  tools/                калькуляторы, команды, Makefile, горячие клавиши
   help/                 ошибка → причина → исправление, словарик
   snippets/             проверенные .v-файлы; страницы вставляют их через <<< @/snippets/...
-  public/               favicon, Makefile, pinout.html (интерактивная распиновка), fpga-start.zip
+  public/               favicon, Makefile, pinout.html, lut.html, gates.html (интерактив в iframe), fpga-start.zip
 scripts/make-starter.sh пересобирает fpga-start.zip из docs/snippets/blink и Makefile
 test/                   тестбенч шаблонов и скрипт проверки
 ```
@@ -28,6 +28,9 @@ npm install
 npm run docs:dev        # http://localhost:5173, обновляется на лету
 npm run docs:build      # собрать в docs/.vitepress/dist
 npm run test:hdl        # проверить Verilog: нужны iverilog и yosys (OSS CAD Suite)
+npm run test:calc       # формулы калькуляторов против уроков, pll_search.py и iverilog
+npm run test:pll        # найденные делители rPLL собираются до top.fs
+npm run test:ui         # Playwright: калькуляторы, LUT, вентили; код со страницы → yosys
 ```
 
 ## Публикация на Vercel

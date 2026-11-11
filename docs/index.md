@@ -27,9 +27,9 @@ features:
   - title: Шаблоны
     details: Тик, кнопка с антидребезгом, автомат, ШИМ, UART, память, PLL. Код проверен симуляцией и синтезом.
     link: /patterns/
-  - title: Команды и клавиши
-    details: make, yosys, nextpnr, openFPGALoader, iverilog, picocom. Клавиши VS Code и Surfer.
-    link: /tools/commands
+  - title: Калькуляторы и команды
+    details: Такты и биты, делитель UART, тайминги WS2812, подбор PLL, числа. make, yosys, openFPGALoader, клавиши.
+    link: /tools/calculators
   - title: Ошибки
     details: Сообщение yosys, nextpnr или Icarus → вероятная причина → исправление. И словарик терминов.
     link: /help/errors

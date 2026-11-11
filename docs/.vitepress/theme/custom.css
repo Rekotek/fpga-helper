@@ -74,3 +74,22 @@
 @media (max-width: 640px) {
   .fig svg.wide { min-width: 600px; }
 }
+
+/* Калькуляторы */
+.calc { border: 1px solid var(--vp-c-divider); border-radius: 10px; padding: 16px; margin: 16px 0 24px; background: var(--vp-c-bg-soft); }
+.calc-row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: flex-end; }
+.calc-row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--vp-c-text-2); }
+.calc-row input[type=number], .calc-row input[type=text], .calc-row select {
+  font: 15px var(--vp-font-family-mono); padding: 6px 8px; min-width: 150px;
+  border: 1px solid var(--vp-c-divider); border-radius: 6px; background: var(--vp-c-bg); color: var(--vp-c-text-1);
+}
+.calc-row .calc-check { flex-direction: row; align-items: center; gap: 8px; max-width: 520px; }
+.calc-out table { margin: 14px 0 8px; display: table; width: 100%; }
+.calc-out td, .calc-out th { padding: 6px 10px; }
+.calc-out tr.sel td { background: var(--vp-c-brand-soft); }
+.calc-out tr[data-r=row] { cursor: pointer; }
+.calc .ok { color: #2e8b57; }
+.calc .warn { color: #b7791f; }
+.calc .bad, .calc-err { color: #c0392b; }
+.calc-note { font-size: 14px; color: var(--vp-c-text-2); }
+.calc pre { margin: 0; }

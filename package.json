@@ -6,7 +6,10 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "test:hdl": "sh test/check.sh"
+    "test:hdl": "sh test/check.sh",
+    "test:calc": "node test/calc.test.mjs",
+    "test:pll": "node test/pll_build.mjs",
+    "test:ui": "python3 test/ui_test.py && sh test/ui_hw_check.sh"
   },
   "devDependencies": {
     "vitepress": "^1.6.4"

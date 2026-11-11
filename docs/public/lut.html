@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LUT-конструктор</title>
+<style>
+/* Курс FPGA (справочник): системные шрифты; синий = ПЛИС, оранжевый = внимание/ошибка.
+   Раскладка: слева панель задачи и входов, справа схема LUT (ячейки → мультиплексор → выход). */
+:root {
+  --bg: #f6f6f7;
+  --panel: #FFFFFF;
+  --ink: #14213D;
+  --muted: #5B6478;
+  --line: #CFCBBE;
+  --fpga: #2F6FB0;
+  --fpga-soft: #DCE8F5;
+  --warn: #D9772B;
+  --warn-soft: #F8E3D2;
+  --good: #2E8B57;
+  --good-soft: #DDF0E4;
+  --font-display: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #202127; --panel: #1b1b1f; --ink: #dfdfd6; --muted: #98989f; --line: #3c3f44;
+    --fpga: #7fb0e6; --fpga-soft: #22406B; --warn: #F0954E; --warn-soft: #4D3220;
+    --good: #5CC08A; --good-soft: #1F4434; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #202127; --panel: #1b1b1f; --ink: #dfdfd6; --muted: #98989f; --line: #3c3f44;
+  --fpga: #7fb0e6; --fpga-soft: #22406B; --warn: #F0954E; --warn-soft: #4D3220;
+  --good: #5CC08A; --good-soft: #1F4434; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: transparent; color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 2px 2px 8px; display: grid; gap: 18px; }
+header h1 { font-family: var(--font-display); font-weight: 700; font-size: 28px; margin: 0; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 70ch; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { font: 600 15px var(--font-body); padding: 8px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--fpga); border-color: var(--fpga); color: #fff; }
+.grid { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 18px; align-items: start; }
+@media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+.card h2 { font-family: var(--font-display); font-weight: 500; font-size: 18px; margin: 0; }
+label.lbl { font-weight: 600; font-size: 14px; color: var(--muted); }
+select, button.btn { font: 600 15px var(--font-body); border-radius: 8px; padding: 8px 12px; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); }
+select { width: 100%; }
+button.btn { cursor: pointer; }
+button.btn.primary { background: var(--fpga); border-color: var(--fpga); color: #fff; }
+button.btn:hover { border-color: var(--fpga); }
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.task { color: var(--ink); margin: 0; }
+.inputs { display: flex; gap: 10px; flex-wrap: wrap; }
+.sw { display: grid; justify-items: center; gap: 4px; min-width: 56px; }
+.sw button { width: 56px; height: 56px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); color: var(--ink); font: 700 22px var(--font-mono); cursor: pointer; }
+.sw button[aria-pressed="true"] { background: var(--fpga); border-color: var(--fpga); color: #fff; }
+.sw span { font: 600 13px var(--font-mono); color: var(--muted); }
+.addr { font-family: var(--font-mono); font-size: 14px; color: var(--muted); }
+.addr b { color: var(--ink); }
+.init { font-family: var(--font-mono); font-size: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; }
+.init .k { color: var(--muted); }
+.msg { border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+.msg.ok { background: var(--good-soft); color: var(--ink); border-left: 4px solid var(--good); }
+.msg.bad { background: var(--warn-soft); color: var(--ink); border-left: 4px solid var(--warn); }
+.msg.info { background: var(--fpga-soft); color: var(--ink); border-left: 4px solid var(--fpga); }
+.diagram { overflow-x: auto; }
+svg { display: block; max-width: 100%; height: auto; }
+.cell { cursor: pointer; }
+.cell:focus-visible rect, .tab:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+.note { font-size: 14px; color: var(--muted); margin: 0; }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.stat { font-family: var(--font-mono); font-size: 14px; }
+@media (prefers-reduced-motion: no-preference) { .lamp { transition: fill .15s; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="tabs" role="tablist" aria-label="Режим">
+    <button class="tab" role="tab" id="tab-prog" aria-selected="true">Запрограммируй</button>
+    <button class="tab" role="tab" id="tab-guess" aria-selected="false">Угадай функцию</button>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="panel">
+      <!-- Режим «Запрограммируй» -->
+      <div id="prog-panel" style="display:grid; gap:12px">
+        <label class="lbl" for="task">Задача</label>
+        <select id="task"></select>
+        <p class="task" id="task-text"></p>
+        <div class="row">
+          <button class="btn primary" id="check">Проверить</button>
+          <button class="btn" id="clear">Очистить ячейки</button>
+        </div>
+        <div id="prog-msg" class="msg info" role="status">Заполните ячейки и нажмите «Проверить».</div>
+      </div>
+      <!-- Режим «Угадай функцию» -->
+      <div id="guess-panel" style="display:none; gap:12px">
+        <p class="task">В LUT4 зашита одна из функций списка. Ячейки скрыты: переключайте входы и смотрите на выход. Каждое новое сочетание входов — один вопрос.</p>
+        <div class="stat" id="guess-count">Вопросов задано: 0 из 16</div>
+        <label class="lbl" for="guess-answer">Мой ответ</label>
+        <select id="guess-answer"></select>
+        <div class="row">
+          <button class="btn primary" id="guess-check">Ответить</button>
+          <button class="btn" id="guess-new">Новая загадка</button>
+          <button class="btn" id="guess-reveal">Открыть ячейки</button>
+        </div>
+        <div id="guess-msg" class="msg info" role="status">Совет: сначала попробуйте 0000 и 1111.</div>
+      </div>
+
+      <h2>Входы</h2>
+      <div class="inputs" id="inputs"></div>
+      <div class="addr" id="addr"></div>
+    </div>
+
+    <div class="card">
+      <h2>Схема LUT</h2>
+      <div class="diagram"><svg id="svg" role="img" aria-label="Ячейки LUT, мультиплексор и выход"></svg></div>
+      <div class="init" id="init"></div>
+      <label class="chk"><input type="checkbox" id="inv"> Как на плате: светодиод горит по нулю (<code>led = ~F</code>)</label>
+      <p class="note">Строку INIT yosys печатает справа налево: последний символ — ячейка 0. С галочкой видно, что запишет синтез, когда «впитает» инверсию <code>led = ~F</code> в LUT.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // ---------- функции ----------
+  const ones = a => { let c = 0; for (let i = 0; i < 4; i++) c += (a >> i) & 1; return c; };
+  const bit = (a, i) => (a >> i) & 1;
+  const TASKS = [
+    { id: "and2", n: 2, name: "AND двух входов", text: "Выход 1, только когда I1 = 1 и I0 = 1. Две переменные — это LUT2: всего 4 ячейки.", f: a => bit(a,0) & bit(a,1) },
+    { id: "xor2", n: 2, name: "XOR двух входов", text: "Выход 1, когда входы I1 и I0 разные (лестничный выключатель).", f: a => bit(a,0) ^ bit(a,1) },
+    { id: "nand2", n: 2, name: "NAND двух входов", text: "AND с перевёрнутым выходом: 0 только когда оба входа равны 1.", f: a => 1 - (bit(a,0) & bit(a,1)) },
+    { id: "vote", n: 3, name: "Голосование трёх судей", text: "Три входа I2, I1, I0. Выход 1, когда «за» хотя бы двое. Это LUT3: 8 ячеек.", f: a => (bit(a,0)+bit(a,1)+bit(a,2)) >= 2 ? 1 : 0 },
+    { id: "two4", n: 4, name: "Ровно две из четырёх", text: "Выход 1, когда включены ровно два входа из четырёх — не один и не три.", f: a => ones(a) === 2 ? 1 : 0 },
+    { id: "lock", n: 4, name: "Кодовый замок 0101", text: "Замок открывается только при I3 I2 I1 I0 = 0 1 0 1 (S1 = 1, S2 = 0, вход 73 = 1, вход 74 = 0).", f: a => a === 5 ? 1 : 0 },
+    { id: "free", n: 4, name: "Свободный режим", text: "Никакой проверки: записывайте что угодно и смотрите строку INIT.", f: null }
+  ];
+  const GUESS = [
+    { name: "Ровно две из четырёх", f: a => ones(a) === 2 ? 1 : 0 },
+    { name: "Хотя бы три единицы", f: a => ones(a) >= 3 ? 1 : 0 },
+    { name: "Все четыре входа = 1 (AND4)", f: a => a === 15 ? 1 : 0 },
+    { name: "Хотя бы один вход = 1 (OR4)", f: a => a !== 0 ? 1 : 0 },
+    { name: "Нечётное число единиц (XOR всех)", f: a => ones(a) % 2 },
+    { name: "I3 AND I0", f: a => bit(a,3) & bit(a,0) },
+    { name: "I3 XOR I0", f: a => bit(a,3) ^ bit(a,0) },
+    { name: "Большинство из I2, I1, I0 (I3 не важен)", f: a => (bit(a,0)+bit(a,1)+bit(a,2)) >= 2 ? 1 : 0 },
+    { name: "Кодовый замок 0101", f: a => a === 5 ? 1 : 0 },
+    { name: "Ни один вход не включён (NOR4)", f: a => a === 0 ? 1 : 0 }
+  ];
+
+  // ---------- состояние ----------
+  const st = {
+    mode: "prog",
+    task: TASKS[4],
+    n: 4,
+    cells: new Array(16).fill(0),
+    inp: [0, 0, 0, 0],          // I0..I3
+    wrong: new Set(),
+    inv: false,
+    g: { idx: 0, asked: new Set(), revealed: false }
+  };
+
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function addr() { let a = 0; for (let i = 0; i < st.n; i++) a |= st.inp[i] << i; return a; }
+  function cellValue(i) { return st.mode === "guess" ? GUESS[st.g.idx].f(i) : st.cells[i]; }
+  function cellShown(i) { return st.mode === "prog" || st.g.revealed || st.g.asked.has(i); }
+
+  // ---------- входы ----------
+  function renderInputs() {
+    const box = $("inputs"); box.innerHTML = "";
+    for (let i = st.n - 1; i >= 0; i--) {
+      const w = document.createElement("div"); w.className = "sw";
+      const b = document.createElement("button");
+      b.id = "in-" + i; b.type = "button";
+      b.setAttribute("aria-pressed", st.inp[i] ? "true" : "false");
+      b.setAttribute("aria-label", "Вход I" + i + ", сейчас " + st.inp[i]);
+      b.textContent = st.inp[i];
+      b.addEventListener("click", () => { st.inp[i] ^= 1; onInputChange(); });
+      const l = document.createElement("span"); l.textContent = "I" + i + " (" + (1 << i) + ")";
+      w.append(b, l); box.append(w);
+    }
+    const a = addr();
+    const bin = a.toString(2).padStart(st.n, "0");
+    $("addr").innerHTML = "Номер ячейки = <b>" + bin + "</b>₂ = <b>" + a + "</b>";
+  }
+  function onInputChange() {
+    if (st.mode === "guess") { st.g.asked.add(addr()); updateGuessCount(); }
+    renderInputs(); renderSvg(); renderInit();
+  }
+
+  // ---------- схема ----------
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.append(e);
+    return e;
+  }
+  function renderSvg() {
+    const svg = $("svg"); svg.innerHTML = "";
+    const N = 1 << st.n, h = st.n === 4 ? 26 : 34, y0 = 34, cellX = 96, cellW = 46;
+    const colGap = 82, muxW = 34;
+    const xs = []; for (let k = 0; k < st.n; k++) xs.push(cellX + cellW + 40 + k * colGap);
+    const outX = xs[st.n - 1] + muxW + 56;
+    const W = outX + 70, H = y0 + N * h + 54;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    const ink = css("--ink"), muted = css("--muted"), line = css("--line"), fpga = css("--fpga"),
+          fsoft = css("--fpga-soft"), warn = css("--warn"), wsoft = css("--warn-soft"), panel = css("--panel");
+    const sel = addr();
+    const t = (x, y, s, o) => { const e = el("text", Object.assign({ x, y, fill: ink, "font-family": "ui-monospace, Menlo, monospace", "font-size": 12 }, o || {}), svg); e.textContent = s; return e; };
+    t(cellX - 10, y0 - 12, "№", { "text-anchor": "end", fill: muted });
+    t(cellX + cellW / 2, y0 - 12, "ячейка", { "text-anchor": "middle", fill: muted });
+    const cy = i => y0 + h * i + h / 2;
+    // ячейки
+    for (let i = 0; i < N; i++) {
+      const g = el("g", { class: "cell", tabindex: st.mode === "prog" ? 0 : -1, role: "button",
+        "aria-label": "Ячейка " + i + (cellShown(i) ? ", значение " + cellValue(i) : ", скрыта") }, svg);
+      const isSel = i === sel, isWrong = st.wrong.has(i);
+      el("rect", { x: cellX, y: y0 + h * i + 2, width: cellW, height: h - 4, rx: 5,
+        fill: isWrong ? wsoft : (isSel ? fsoft : panel), stroke: isWrong ? warn : (isSel ? fpga : line),
+        "stroke-width": isSel || isWrong ? 2 : 1 }, g);
+      const v = cellShown(i) ? String(cellValue(i)) : "?";
+      const tx = el("text", { x: cellX + cellW / 2, y: cy(i) + 5, "text-anchor": "middle", fill: cellShown(i) ? ink : muted,
+        "font-family": "ui-monospace, Menlo, monospace", "font-size": 15, "font-weight": 600 }, g);
+      tx.textContent = v;
+      t(cellX - 10, cy(i) + 4, i + " = " + i.toString(2).padStart(st.n, "0"),
+        { "text-anchor": "end", fill: isSel ? ink : muted, "font-weight": isSel ? 600 : 400 });
+      if (st.mode === "prog") {
+        const toggle = () => { st.cells[i] ^= 1; st.wrong.delete(i); renderSvg(); renderInit(); };
+        g.addEventListener("click", toggle);
+        g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+      }
+    }
+    // мультиплексор
+    let prev = []; for (let i = 0; i < N; i++) prev.push(cy(i));
+    let px = cellX + cellW, pick = sel;
+    for (let k = 0; k < st.n; k++) {
+      const cur = [], win = pick >> 1;
+      for (let j = 0; j < prev.length / 2; j++) {
+        const a = prev[2 * j], b = prev[2 * j + 1], c = (a + b) / 2, hh = b - a + 14, x = xs[k], on = j === win;
+        el("path", { d: "M" + x + " " + (c - hh / 2) + "L" + (x + muxW) + " " + (c - hh / 2 + 7) + "L" + (x + muxW) + " " + (c + hh / 2 - 7) + "L" + x + " " + (c + hh / 2) + "z",
+          fill: on ? fsoft : "none", stroke: on ? fpga : line, "stroke-width": on ? 2 : 1 }, svg);
+        [[a, 2 * j, -5], [b, 2 * j + 1, 5]].forEach(([yy, idx, off]) => {
+          const hot = on && idx === pick, mx = (px + x) / 2;
+          el("path", { d: "M" + px + " " + yy + "H" + mx + "V" + (c + off) + "H" + x, fill: "none", stroke: hot ? fpga : line, "stroke-width": hot ? 2 : 1 }, svg);
+        });
+        cur.push(c);
+      }
+      // подпись этажа
+      const lx = xs[k] + muxW / 2;
+      el("line", { x1: lx, y1: y0 + N * h + 2, x2: lx, y2: y0 + N * h + 16, stroke: line, "stroke-dasharray": "3 3" }, svg);
+      t(lx, y0 + N * h + 34, "I" + k + "=" + st.inp[k], { "text-anchor": "middle", "font-weight": 600 });
+      prev = cur; px = xs[k] + muxW; pick = win;
+    }
+    // выход
+    const oc = prev[0], F = cellValue(sel), shown = cellShown(sel);
+    el("path", { d: "M" + px + " " + oc + "H" + (outX - 22), fill: "none", stroke: fpga, "stroke-width": 2 }, svg);
+    const led = st.inv ? 1 - F : F;
+    el("circle", { class: "lamp", cx: outX, cy: oc, r: 20, fill: shown && (st.inv ? led === 0 : F === 1) ? fpga : panel, stroke: fpga, "stroke-width": 2 }, svg);
+    t(outX, oc + 5, shown ? String(st.inv ? led : F) : "?", { "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: shown && (st.inv ? led === 0 : F === 1) ? "#fff" : ink });
+    t(outX, oc + 40, st.inv ? "led = ~F" : "выход F", { "text-anchor": "middle", fill: muted });
+    if (st.inv) t(outX, oc + 56, led === 0 ? "горит" : "не горит", { "text-anchor": "middle", fill: muted });
+  }
+
+  // ---------- INIT ----------
+  function renderInit() {
+    const N = 1 << st.n;
+    if (st.mode === "guess" && !st.g.revealed) {
+      $("init").innerHTML = '<span class="k">INIT</span> откроется после ответа или кнопки «Открыть ячейки»';
+      return;
+    }
+    let s = ""; for (let i = N - 1; i >= 0; i--) { const v = cellValue(i); s += st.inv ? 1 - v : v; }
+    $("init").innerHTML = '<span class="k">parameter \\INIT</span> ' + N + "'" + s +
+      '<br><span class="k">LUT' + st.n + (st.inv ? ', с инверсией led = ~F' : '') + ' · ячейка ' + (N - 1) + ' слева, ячейка 0 справа</span>';
+  }
+
+  // ---------- режим «Запрограммируй» ----------
+  function fillTasks() {
+    const s = $("task");
+    TASKS.forEach((tk, i) => { const o = document.createElement("option"); o.value = i; o.textContent = tk.name; s.append(o); });
+    s.value = String(TASKS.indexOf(st.task));
+    s.addEventListener("change", () => setTask(TASKS[+s.value]));
+  }
+  function setTask(tk) {
+    st.task = tk; st.n = tk.n; st.cells = new Array(16).fill(0); st.inp = [0, 0, 0, 0]; st.wrong.clear();
+    $("task-text").textContent = tk.text;
+    const m = $("prog-msg"); m.className = "msg info";
+    m.textContent = tk.f ? "Заполните ячейки и нажмите «Проверить»." : "Свободный режим: проверки нет.";
+    $("check").disabled = !tk.f;
+    renderAll();
+  }
+  $("check").addEventListener("click", () => {
+    const tk = st.task; if (!tk.f) return;
+    st.wrong.clear(); const N = 1 << st.n;
+    for (let i = 0; i < N; i++) if (st.cells[i] !== tk.f(i)) st.wrong.add(i);
+    const m = $("prog-msg");
+    if (st.wrong.size === 0) {
+      m.className = "msg ok";
+      m.textContent = "Верно! Все " + N + " ячеек совпали. Такая LUT" + st.n + " реализует «" + tk.name + "».";
+    } else {
+      m.className = "msg bad";
+      m.textContent = "Ошибок: " + st.wrong.size + " из " + N + ". Неверные ячейки подсвечены оранжевым: проверьте их номера в двоичном виде.";
+    }
+    renderSvg();
+  });
+  $("clear").addEventListener("click", () => { st.cells = new Array(16).fill(0); st.wrong.clear(); renderSvg(); renderInit(); });
+
+  // ---------- режим «Угадай функцию» ----------
+  function fillGuess() {
+    const s = $("guess-answer");
+    const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "— выберите функцию —"; s.append(o0);
+    GUESS.forEach((g, i) => { const o = document.createElement("option"); o.value = i; o.textContent = g.name; s.append(o); });
+  }
+  function newPuzzle() {
+    let k; do { k = Math.floor(Math.random() * GUESS.length); } while (GUESS.length > 1 && k === st.g.idx);
+    st.g = { idx: k, asked: new Set(), revealed: false };
+    st.inp = [0, 0, 0, 0]; st.g.asked.add(0);
+    $("guess-answer").value = "";
+    const m = $("guess-msg"); m.className = "msg info"; m.textContent = "Новая загадка. Совет: сначала попробуйте 0000 и 1111.";
+    updateGuessCount(); renderAll();
+  }
+  function updateGuessCount() { $("guess-count").textContent = "Вопросов задано: " + st.g.asked.size + " из 16"; }
+  $("guess-new").addEventListener("click", newPuzzle);
+  $("guess-reveal").addEventListener("click", () => { st.g.revealed = true; renderSvg(); renderInit(); });
+  $("guess-check").addEventListener("click", () => {
+    const v = $("guess-answer").value, m = $("guess-msg");
+    if (v === "") { m.className = "msg bad"; m.textContent = "Сначала выберите функцию в списке."; return; }
+    const pick = GUESS[+v], real = GUESS[st.g.idx];
+    let same = true; for (let i = 0; i < 16; i++) if (pick.f(i) !== real.f(i)) same = false;
+    if (same) {
+      m.className = "msg ok";
+      m.textContent = "Верно: «" + real.name + "». Вопросов понадобилось: " + st.g.asked.size + "." +
+        (st.g.asked.size < 16 ? " Заметьте: без всех 16 вопросов вы угадывали — так и тестбенч перебирает все сочетания." : "");
+      st.g.revealed = true;
+    } else {
+      m.className = "msg bad";
+      const diff = []; for (let i = 0; i < 16; i++) if (pick.f(i) !== real.f(i)) diff.push(i);
+      m.textContent = "Не совпало. Например, попробуйте ячейку " + diff[0] + " = " + diff[0].toString(2).padStart(4, "0") + ".";
+    }
+    renderSvg(); renderInit();
+  });
+
+  // ---------- переключение режимов ----------
+  function setMode(mode) {
+    st.mode = mode;
+    $("tab-prog").setAttribute("aria-selected", mode === "prog");
+    $("tab-guess").setAttribute("aria-selected", mode === "guess");
+    $("prog-panel").style.display = mode === "prog" ? "grid" : "none";
+    $("guess-panel").style.display = mode === "guess" ? "grid" : "none";
+    if (mode === "guess") { st.n = 4; st.wrong.clear(); newPuzzle(); }
+    else setTask(st.task);
+  }
+  $("tab-prog").addEventListener("click", () => setMode("prog"));
+  $("tab-guess").addEventListener("click", () => setMode("guess"));
+  $("inv").addEventListener("change", e => { st.inv = e.target.checked; renderSvg(); renderInit(); });
+
+  function renderAll() { renderInputs(); renderSvg(); renderInit(); }
+  const mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  if (mq && mq.addEventListener) mq.addEventListener("change", renderSvg);
+  new MutationObserver(renderSvg).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  fillTasks(); fillGuess();
+  setTask(st.task);
+  // открыть на задаче «ровно две из четырёх» с пустыми ячейками и входами 1010
+  st.inp = [0, 1, 0, 1];
+  renderAll();
+})();
+
+// --- Встраивание в сайт: тема как у сайта (высоту окна подгоняет сам сайт) ---
+(function () {
+  function syncTheme() {
+    try {
+      const dark = parent.document.documentElement.classList.contains("dark");
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+    } catch (e) {}
+  }
+  syncTheme();
+  try { new MutationObserver(syncTheme).observe(parent.document.documentElement, { attributes: true, attributeFilter: ["class"] }); } catch (e) {}
+})();
+</script>
+</body>
+</html>

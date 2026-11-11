@@ -1,18 +1,19 @@
 <script setup lang="ts">
-// Интерактивная распиновка: страница /pinout.html во встроенном окне.
+// Встроенная интерактивная страница из public/ (распиновка, LUT-конструктор, симулятор вентилей).
 // Высоту окна подгоняем под содержимое (тот же сайт, поэтому документ окна доступен),
 // а тему окно берёт у сайта само.
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
 import { withBase } from 'vitepress'
 
+const props = defineProps<{ page: string; title: string }>()
 const height = ref(1200)
 const frame = ref<HTMLIFrameElement | null>(null)
-const src = withBase('/pinout.html')
+const src = computed(() => withBase(props.page))
 let ro: ResizeObserver | null = null
 
 function measure() {
   const doc = frame.value?.contentDocument
-  if (doc) height.value = Math.ceil(doc.documentElement.scrollHeight) + 4
+  if (doc && doc.body) height.value = Math.ceil(doc.body.getBoundingClientRect().height + parseFloat(doc.defaultView?.getComputedStyle(doc.body).marginTop || "0") + parseFloat(doc.defaultView?.getComputedStyle(doc.body).marginBottom || "0")) + 4
 }
 
 function onLoad() {
@@ -35,30 +36,30 @@ onBeforeUnmount(() => ro?.disconnect())
 </script>
 
 <template>
-  <div class="pinout-board">
+  <div class="embed-frame">
     <iframe
       ref="frame"
       :src="src"
       :style="{ height: height + 'px' }"
       scrolling="no"
-      title="Интерактивная распиновка Tang Nano 20K"
+      :title="title"
       allow="clipboard-write"
       @load="onLoad"
     />
-    <p class="pinout-open">
-      <a :href="src" target="_blank" rel="noopener">Открыть распиновку на весь экран ↗</a>
+    <p class="embed-open">
+      <a :href="src" target="_blank" rel="noopener">Открыть на весь экран ↗</a>
     </p>
   </div>
 </template>
 
 <style scoped>
-.pinout-board iframe {
+.embed-frame iframe {
   width: 100%;
   border: 0;
   display: block;
   margin: 16px 0 4px;
 }
-.pinout-open {
+.embed-open {
   margin: 0 0 8px;
   font-size: 14px;
 }

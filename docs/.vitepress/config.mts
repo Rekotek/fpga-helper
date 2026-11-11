@@ -42,6 +42,7 @@ export default defineConfig({
             { text: 'Основы: модуль, сигналы, числа', link: '/verilog/basics' },
             { text: 'always, <= и =, case', link: '/verilog/always' },
             { text: 'Операторы', link: '/verilog/operators' },
+            { text: 'Симулятор вентилей', link: '/verilog/gates' },
             { text: 'Тестбенч', link: '/verilog/testbench' },
             { text: 'С Arduino на Verilog', link: '/verilog/arduino' },
           ],
@@ -71,6 +72,7 @@ export default defineConfig({
           text: 'Плата Tang Nano 20K',
           items: [
             { text: 'Что такое ПЛИС', link: '/board/fpga' },
+            { text: 'LUT-конструктор', link: '/board/lut' },
             { text: 'Распиновка', link: '/board/pinout' },
             { text: 'Файлы .cst и .sdc', link: '/board/constraints' },
             { text: 'Безопасность: 3,3 В', link: '/board/safety' },
@@ -81,6 +83,7 @@ export default defineConfig({
         {
           text: 'Инструменты',
           items: [
+            { text: 'Калькуляторы', link: '/tools/calculators' },
             { text: 'Команды', link: '/tools/commands' },
             { text: 'Makefile', link: '/tools/makefile' },
             { text: 'Горячие клавиши', link: '/tools/keys' },
