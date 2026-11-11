@@ -19,7 +19,7 @@ features:
     details: Установка программ на macOS 27.2 и Windows 11, первый проект и цикл работы make sim → make → make prog.
     link: /start/
   - title: Плата
-    details: Что такое ПЛИС и из чего она состоит, интерактивная распиновка, файлы .cst и .sdc, правило 3,3 В.
+    details: Что такое ПЛИС, интерактивная распиновка, файлы .cst и .sdc, правило 3,3 В и схемы подключения внешних устройств.
     link: /board/fpga
   - title: Язык
     details: Модуль, порты, числа, два вида always, case, операторы, тестбенч. И где аналогия с Arduino обманывает.
@@ -30,8 +30,8 @@ features:
   - title: Калькуляторы и команды
     details: Такты и биты, делитель UART, тайминги WS2812, подбор PLL, числа. make, yosys, openFPGALoader, клавиши.
     link: /tools/calculators
-  - title: Ошибки
-    details: Сообщение yosys, nextpnr или Icarus → вероятная причина → исправление. И словарик терминов.
+  - title: Ошибки и отладка
+    details: Сообщение yosys, nextpnr или Icarus → причина → исправление. Как искать ошибку в симуляции и на плате. Словарик.
     link: /help/errors
 ---
 

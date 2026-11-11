@@ -76,6 +76,7 @@ export default defineConfig({
             { text: 'Распиновка', link: '/board/pinout' },
             { text: 'Файлы .cst и .sdc', link: '/board/constraints' },
             { text: 'Безопасность: 3,3 В', link: '/board/safety' },
+            { text: 'Внешние устройства', link: '/board/external' },
           ],
         },
       ],
@@ -95,6 +96,7 @@ export default defineConfig({
           text: 'Когда что-то не так',
           items: [
             { text: 'Ошибка → причина → исправление', link: '/help/errors' },
+            { text: 'Отладка: как найти ошибку', link: '/help/debug' },
             { text: 'Словарик', link: '/help/glossary' },
           ],
         },

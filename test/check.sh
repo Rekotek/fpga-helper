@@ -38,4 +38,16 @@ iverilog -g2005 -o "$T2/hd.vvp"  -s top $S/hdmi/top.v $S/hdmi/video_timing.v $S/
 iverilog -g2005 -o "$T2/tx.vvp"  -s top $S/text/top.v $S/rom.v $S/hdmi/video_timing.v $S/hdmi/dvi_tx.v $S/hdmi/tmds_enc.v $S/hdmi/pll_sim.v $S/hdmi/gowin_sim.v && echo "text: OK"
 iverilog -g2005 -o "$T2/pk.vvp"  $S/packet/top.v $S/packet/packet_rx.v $S/packet/packet_tx.v $S/uart_rx.v $S/uart_tx.v && echo "packet: OK"
 iverilog -g2005 -o "$T2/lp.vvp"  test/tb_packet.v $S/packet/packet_rx.v $S/packet/packet_tx.v $S/uart_rx.v $S/uart_tx.v && (cd "$T2" && vvp -n lp.vvp) | grep -E "ПАКЕТ|ОШИБ"
+echo "== Отладка и внешние устройства"
+iverilog -g2005 -o "$T2/fr.vvp" test/debug_frag.v && (cd "$T2" && vvp -n fr.vvp) | grep -E "поймал|пропустил|bus"
+iverilog -g2005 -o "$T2/dbg.vvp" $S/debug/tb_top.v $S/debug/top.v $S/debug/hex_tx.v $S/debug/pulse_stretch.v $S/button.v $S/uart_tx.v $S/uart_rx.v && (cd "$T2" && vvp -n dbg.vvp) | grep -E "ТЕСТ|ОШИБ|ТАЙМАУТ"
+iverilog -g2005 -o "$T2/ext.vvp" $S/external/tb_top.v $S/external/top.v && (cd "$T2" && vvp -n ext.vvp) | grep -E "ТЕСТ|ОШИБ"
+if command -v nextpnr-himbaechel >/dev/null 2>&1 && command -v gowin_pack >/dev/null 2>&1; then
+  for p in debug external; do
+    D="$T2/b_$p"; mkdir -p "$D"; cp $S/$p/*.v $S/$p/top.cst $S/button.v $S/uart_tx.v "$D"; rm -f "$D/tb_top.v"
+    (cd "$D" && yosys -q -p "read_verilog $(cd "$D" && ls *.v | tr '\n' ' '); synth_gowin -top top -family gw2a -json top.json" 2>/dev/null \
+      && nextpnr-himbaechel --json top.json --write pnr.json --device GW2AR-LV18QN88C8/I7 --vopt family=GW2A-18C --vopt cst=top.cst --freq 27 2>pnr.log \
+      && gowin_pack -d GW2A-18C -o top.fs pnr.json) && echo "$p: top.fs OK, $(grep -o 'PASS at 27.00 MHz' "$D/pnr.log" | tail -1)" || { echo "$p: ОШИБКА СБОРКИ"; exit 1; }
+  done
+fi
 rm -rf "$T2"
