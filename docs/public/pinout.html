@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Распиновка Tang Nano 20K</title>
+<style>
+/* Layout: physical board in the centre, header rows aligned to its pads, inspector + .cst builder on the right */
+:root{
+  --bg:#f6f6f7; --panel:#ffffff; --ink:#1d2321; --muted:#5f6a66; --line:#d3d8d3;
+  --accent:#2f6fb0; --accent-ink:#ffffff; --pcb:#18201d; --pad:#c9a64a; --silk:#e9ece8;
+  --sel:#ffd84d;
+  --display:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Monaco,Consolas,monospace;
+  --c-free:#2e8b57; --c-led:#7b4fd0; --c-lcd:#d0811d; --c-audio:#d24b6b; --c-sd:#3b82c4;
+  --c-hdmi:#0f9a9a; --c-joy:#7a7a7a; --c-ws:#c03fae; --c-pwr:#d23b2f; --c-gnd:#333;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#202127; --panel:#1b1b1f; --ink:#e7ece9; --muted:#9aa7a1; --line:#2d3531;
+    --accent:#6fa8f0; --accent-ink:#0c1420; --pcb:#0b0f0d; --silk:#d7dcd8; --sel:#ffd84d;
+    --c-gnd:#9aa7a1; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#202127; --panel:#1b1b1f; --ink:#e7ece9; --muted:#9aa7a1; --line:#2d3531;
+  --accent:#6fa8f0; --accent-ink:#0c1420; --pcb:#0b0f0d; --silk:#d7dcd8; --sel:#ffd84d;
+  --c-gnd:#9aa7a1; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:transparent;color:var(--ink);font:15px/1.45 var(--body);padding:2px 2px 8px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:28px;letter-spacing:.01em}
+h2{font-size:18px;margin-bottom:10px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline}
+header p{margin:0;color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 11px;font:500 13px var(--body);cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.chip .dot{width:10px;height:10px;border-radius:50%}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.row:focus-visible,.irow:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input[type=search]{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 10px;font:14px var(--body);min-width:220px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.boardwrap{overflow-x:auto}
+.board{display:grid;grid-template-columns:minmax(225px,1fr) 160px minmax(225px,1fr);min-width:630px}
+.col{display:flex;flex-direction:column;padding-top:46px}
+.row{height:31px;display:flex;align-items:center;gap:6px;cursor:pointer;border-radius:6px;padding:0 4px;transition:opacity .15s,background .15s}
+.col.left .row{justify-content:flex-end}
+.row:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.row.dim{opacity:.22}
+.row.sel{background:color-mix(in srgb,var(--sel) 45%,transparent)}
+.num{font:600 13px var(--mono);min-width:34px;text-align:center;padding:2px 0;border-radius:4px;background:var(--bg);border:1px solid var(--line)}
+.gname{font:12px var(--mono);color:var(--muted);min-width:58px}
+.col.left .gname{text-align:right}
+.tag{font:600 11.5px var(--body);padding:2px 7px;border-radius:4px;color:#fff;white-space:nowrap}
+.tag.lite{background:transparent!important;color:var(--muted);border:1px dashed var(--line);font-weight:500}
+.tag.gclk{background:transparent!important;color:var(--accent);border:1px solid var(--accent)}
+.pwr{background:var(--c-pwr);color:#fff;border:none}
+.gnd{background:var(--c-gnd);color:var(--bg);border:none}
+.pcb{background:var(--pcb);border-radius:14px;position:relative;margin:0 6px;height:calc(46px + 20*31px + 46px);box-shadow:inset 0 0 0 2px #2a332f}
+.pads{position:absolute;top:46px;display:flex;flex-direction:column}
+.pads.l{left:8px}.pads.r{right:8px}
+.pad{width:31px;height:31px;display:grid;place-items:center}
+.pad i{width:15px;height:15px;border-radius:50%;background:var(--pad);box-shadow:inset 0 0 0 4px #8a6d22}
+.pad.sel i{background:var(--sel);box-shadow:0 0 0 4px color-mix(in srgb,var(--sel) 50%,transparent),inset 0 0 0 4px #8a6d22}
+.pad.dim i{opacity:.3}
+.usb{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:62px;height:40px;border-radius:9px;background:linear-gradient(#c8ccc9,#9ea3a0);border:2px solid #6c716e}
+.hdmi{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);width:96px;height:44px;border-radius:6px 6px 14px 14px;background:linear-gradient(#c8ccc9,#9ea3a0);border:2px solid #6c716e}
+.ic{position:absolute;left:50%;transform:translateX(-50%);background:#222a27;border:1px solid #3a4440;border-radius:4px;color:var(--silk);font:10px/1.25 var(--mono);display:grid;place-items:center;text-align:center}
+.fpga{top:70px;width:96px;height:96px}
+.bl{top:250px;left:36%;width:54px;height:54px}
+.fpc{top:190px;left:72%;width:14px;height:160px;background:#ece7d6;border-color:#b9b29a;color:transparent}
+.btn{position:absolute;top:44px;width:22px;height:22px;border-radius:5px;background:#3a4440;border:2px solid #6c716e}
+.btn::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#9aa39e}
+.btn.s1{left:44px}.btn.s2{right:44px}
+.silk{position:absolute;color:var(--silk);font:600 11px var(--mono)}
+.ledbar{position:absolute;top:376px;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+.ledbar span{width:8px;height:5px;background:#5b9;border-radius:1px}
+.brand{position:absolute;top:530px;left:50%;transform:translateX(-50%) rotate(-90deg);color:var(--silk);font:700 13px var(--display);letter-spacing:.2em;white-space:nowrap}
+.side{display:flex;flex-direction:column;gap:16px;position:sticky;top:12px}
+.inspect h3{font-size:22px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.inspect h3 .mono{color:var(--muted);font-size:14px;font-weight:400}
+dl{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:10px 0}
+dt{color:var(--muted);font-size:13px}
+dd{margin:0}
+.warn{border-left:4px solid #d0811d;background:color-mix(in srgb,#d0811d 12%,transparent);padding:8px 10px;border-radius:0 6px 6px 0;font-size:14px;margin:8px 0}
+.ok{border-left:4px solid var(--c-free);background:color-mix(in srgb,var(--c-free) 12%,transparent);padding:8px 10px;border-radius:0 6px 6px 0;font-size:14px;margin:8px 0}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font:12.5px/1.5 var(--mono);overflow-x:auto;margin:8px 0;white-space:pre}
+button.act{background:var(--accent);color:var(--accent-ink);border:none;border-radius:8px;padding:7px 12px;font:600 13px var(--body);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font:500 13px var(--body);cursor:pointer}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.blist{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.bitem{display:grid;grid-template-columns:38px 1fr 100px 26px;gap:6px;align-items:center}
+.bitem input,.bitem select{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 6px;font:13px var(--mono)}
+.bitem button{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:16px}
+.empty{color:var(--muted);font-size:14px}
+.itable{width:100%;border-collapse:collapse;font-size:14px}
+.itable th{text-align:left;font:600 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:6px 8px;border-bottom:1px solid var(--line)}
+.itable td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.irow{cursor:pointer}
+.irow:hover td{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.irow.sel td{background:color-mix(in srgb,var(--sel) 40%,transparent)}
+.tablewrap{overflow-x:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.legend b{color:var(--ink);font-weight:600}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:990px){.main{grid-template-columns:1fr}.side{position:static}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="toolbar" role="group" aria-label="Фильтр по функциям" id="filters"></div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Поиск: номер вывода, LED, I2S, IOT40A…" aria-label="Поиск вывода">
+    <span class="legend"><span>Номер в рамке пишется в <b class="mono">IO_LOC</b>.</span><span>Пунктир: функция занята, только если используется эта периферия.</span><span>Синяя рамка: вход глобального тактирования или PLL.</span></span>
+  </div>
+
+  <div class="main">
+    <div class="card boardwrap">
+      <div class="board" id="board">
+        <div class="col left" id="colL"></div>
+        <div class="pcb" aria-hidden="true">
+          <div class="usb"></div>
+          <div class="btn s1"></div><div class="btn s2"></div>
+          <div class="silk" style="top:70px;left:46px">S1</div>
+          <div class="silk" style="top:70px;right:46px">S2</div>
+          <div class="ic fpga">GW2AR<br>LV18<br>QN88</div>
+          <div class="ic bl">BL616</div>
+          <div class="ic fpc"></div>
+          <div class="ledbar"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="silk" style="top:386px;left:50%;transform:translateX(-50%)">LED0–5</div>
+          <div class="brand">TANG NANO 20K</div>
+          <div class="hdmi"></div>
+          <div class="pads l" id="padsL"></div>
+          <div class="pads r" id="padsR"></div>
+        </div>
+        <div class="col right" id="colR"></div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <section class="card inspect" id="inspect" aria-live="polite"></section>
+      <section class="card">
+        <h2>Сборщик .cst</h2>
+        <p class="empty" style="margin:0 0 6px">Добавьте выводы кнопкой «В .cst», задайте имена портов как в top-модуле.</p>
+        <div class="blist" id="blist"></div>
+        <pre id="cst" class="mono"></pre>
+        <div class="btns">
+          <button class="act" id="copyCst" type="button">Копировать .cst</button>
+          <button class="ghost" id="addBase" type="button">Добавить clk, кнопки, LED</button>
+          <button class="ghost" id="clearCst" type="button">Очистить</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="card">
+    <h2>Встроенная периферия (выводы, которых нет на гребёнке)</h2>
+    <div class="tablewrap">
+      <table class="itable">
+        <thead><tr><th>Вывод</th><th>Сигнал</th><th>Узел</th><th>Примечание</th></tr></thead>
+        <tbody id="itbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Встроенная SDRAM 64 Мбит</h2>
+    <p style="margin:0 0 6px">Выводы не назначаются в .cst, но порты top-модуля должны называться именно так:</p>
+    <pre class="mono">O_sdram_clk, O_sdram_cke, O_sdram_cs_n, O_sdram_cas_n, O_sdram_ras_n,
+O_sdram_wen_n, O_sdram_dqm[3:0], O_sdram_addr[10:0], O_sdram_ba[1:0],
+IO_sdram_dq[31:0]</pre>
+    <p class="empty" style="margin:0">Источники: картинка распиновки и .cst из примеров Sipeed, описание платы LiteX, apicula. EDID 52/53 подписаны в источниках по-разному: сверить со схемой.</p>
+  </section>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const CATS = {
+  free:{name:"Свободные", color:"var(--c-free)"},
+  led:{name:"Светодиоды", color:"var(--c-led)"},
+  lcd:{name:"RGB LCD", color:"var(--c-lcd)"},
+  audio:{name:"I2S аудио", color:"var(--c-audio)"},
+  sd:{name:"TF / SD", color:"var(--c-sd)"},
+  hdmi:{name:"HDMI", color:"var(--c-hdmi)"},
+  joy:{name:"Геймпад DS2", color:"var(--c-joy)"},
+  ws:{name:"WS2812", color:"var(--c-ws)"},
+  clk:{name:"Тактовые входы", color:"var(--accent)"}
+};
+const BANK = n => /^IOT(4|27)[AB]$/.test(n) ? 0 : n.startsWith("IOT") ? 1 : n.startsWith("IOL") ? 6 : n.startsWith("IOB") ? 5 : n.startsWith("IOR") ? 3 : null;
+
+// [pin, gowin, cat, functions[], joystick, special, note]
+const LEFT = [
+  [73,"IOT40A","free",[],null,null,"Свободный вывод."],
+  [74,"IOT34B","free",[],null,null,"Свободный вывод."],
+  [75,"IOT34A","free",[],null,null,"Свободный вывод."],
+  [85,"IOT4B","sd",["SDIO_D1"],null,null,"Линия D1 TF-карты. Нужна только в 4-битном SD-режиме; в SPI-режиме вывод можно занять."],
+  [77,"IOT30A","lcd",["LCD_CLK"],null,"GCLKT_1","Тактовый сигнал RGB-дисплея. Это глобальный тактовый вход: сюда удобно подавать внешний клок."],
+  [15,"IOL47A","led",["LED0"],null,"LPLL2_T","Светодиод LED0, горит при 0. Также вход PLL (LPLL2_T)."],
+  [16,"IOL47B","led",["LED1"],null,"LPLL2_C","Светодиод LED1, горит при 0. Также вход PLL (LPLL2_C)."],
+  [27,"IOB8A","lcd",["LCD_B7"],null,null,"Синий B[4] в .cst Sipeed (RGB565)."],
+  [28,"IOB8B","lcd",["LCD_B6"],null,null,"Синий B[3]."],
+  [25,"IOB6A","lcd",["LCD_HS"],null,null,"HSYNC дисплея. В LiteX этот вывод также HDMI CEC."],
+  [26,"IOB6B","lcd",["LCD_VS"],null,null,"VSYNC дисплея. В LiteX этот вывод также HDMI HPD."],
+  [29,"IOB14A","lcd",["LCD_B5"],null,null,"Синий B[2]."],
+  [30,"IOB14B","lcd",["LCD_B4"],null,null,"Синий B[1]."],
+  [31,"IOB29A","lcd",["LCD_B3"],null,null,"Синий B[0]."],
+  [17,"IOL49A","led",["LED2"],"Геймпад 2: CLK",null,"LED2 (горит при 0) и линия CLK второго геймпада DS2."],
+  [20,"IOL51B","led",["LED5"],"Геймпад 2: CMD",null,"LED5 и линия CMD второго геймпада."],
+  [19,"IOL51A","led",["LED4"],"Геймпад 2: DATA",null,"LED4 и линия DATA второго геймпада."],
+  [18,"IOL49B","led",["LED3"],"Геймпад 2: ATTN",null,"LED3 и линия ATTN второго геймпада."],
+  ["3V3",null,"pwr",[],"Геймпад 2: 3V3",null,"Выход 3,3 В. Плату питать только через USB-C."],
+  ["GND",null,"gnd",[],"Геймпад 2: GND",null,"Земля."]
+];
+const RIGHT = [
+  ["5V",null,"pwr",[],null,null,"Выход 5 В (VBUS через предохранитель). На I/O FPGA 5 В подавать нельзя."],
+  ["GND",null,"gnd",[],null,null,"Земля."],
+  [76,"IOT30B","free",[],null,"GCLKC_1","Свободный вывод, глобальный тактовый вход."],
+  [80,"IOT27A","sd",["SDIO_D2"],null,null,"Линия D2 TF-карты. В SPI-режиме карты можно занять."],
+  [42,"IOB42B","lcd",["LCD_R3"],null,null,"Красный R[0] в .cst Sipeed."],
+  [41,"IOB43A","lcd",["LCD_R4"],null,null,"Красный R[1]."],
+  [56,"IOR36A","audio",["I2S_BCLK"],null,null,"BCLK усилителя MAX98357A."],
+  [54,"IOR38A","audio",["I2S_DIN"],null,null,"Данные I2S."],
+  [51,"IOR45A","audio",["PA_EN"],null,null,"Включение усилителя (1 = включён)."],
+  [48,"IOR49B","lcd",["LCD_DE"],null,null,"DE (data enable) дисплея."],
+  [55,"IOR36B","audio",["I2S_LRCK"],null,null,"LRCK (WS) I2S."],
+  [49,"IOR49A","lcd",["LCD_BL"],null,null,"Подсветка дисплея."],
+  [86,"IOT4A","free",[],null,null,"Свободный вывод."],
+  [79,"IOT27B","ws",["2812_DIN"],null,"GCLKC_0","Вход данных встроенного WS2812."],
+  ["GND",null,"gnd",[],"Геймпад 1: GND",null,"Земля."],
+  ["3V3",null,"pwr",[],"Геймпад 1: 3V3",null,"Выход 3,3 В."],
+  [72,"IOT40B","joy",[],"Геймпад 1: ATTN",null,"Свободен, если не подключён первый геймпад."],
+  [71,"IOT44A","joy",[],"Геймпад 1: DATA",null,"Свободен, если не подключён первый геймпад."],
+  [53,"IOR38B","hdmi",["EDID_CLK"],"Геймпад 1: CMD",null,"Линия DDC/EDID HDMI (на картинке Sipeed CLK, в LiteX SDA). Также CMD первого геймпада."],
+  [52,"IOR39A","hdmi",["EDID_DAT"],"Геймпад 1: CLK",null,"Линия DDC/EDID HDMI (на картинке Sipeed DAT, в LiteX SCL). Также CLK первого геймпада."]
+];
+const INTERNAL = [
+  [4,"clk","Генератор 27 МГц","Основной клок. Период 37,037 нс.","clk"],
+  [88,"btn_s1","Кнопка S1","Нажата = 1. Часто используется как сброс.","btn_s1"],
+  [87,"btn_s2","Кнопка S2","Нажата = 1.","btn_s2"],
+  [69,"uart_tx","UART → BL616 (USB)","TX со стороны FPGA, 115200 в примерах.","uart_tx"],
+  [70,"uart_rx","UART ← BL616 (USB)","RX со стороны FPGA.","uart_rx"],
+  [10,"ms_clk0","MS5351 CLK0","Частота задаётся pll_clk O0=… в консоли BL616.","ms_clk0"],
+  [11,"ms_clk1","MS5351 CLK1","pll_clk O1=…","ms_clk1"],
+  [13,"ms_clk2","MS5351 CLK2","pll_clk O2=…","ms_clk2"],
+  ["33,34","tmds_clk_p","HDMI CLK ±","TLVDS_OBUF, IO_TYPE=LVDS25. Общие с LCD G[4]/G[3].","tmds_clk_p"],
+  ["35,36","tmds_d_p[0]","HDMI D0 ±","Общие с LCD G[2]/G[1].","tmds_d_p[0]"],
+  ["37,38","tmds_d_p[1]","HDMI D1 ±","Общие с LCD G[0]/R[4].","tmds_d_p[1]"],
+  ["39,40","tmds_d_p[2]","HDMI D2 ±","Общие с LCD R[3]/R[2].","tmds_d_p[2]"],
+  [32,"lcd_g[5]","RGB LCD G[5]","Только на разъёме FPC.","lcd_g[5]"],
+  [83,"sd_clk","TF CLK","","sd_clk"],
+  [82,"sd_cmd","TF CMD / MOSI","","sd_cmd"],
+  [84,"sd_dat0","TF D0 / MISO","","sd_dat0"],
+  [81,"sd_dat3","TF D3 / CS","","sd_dat3"],
+  [60,"flash_cs_n","SPI Flash CS","Флешка с битстримом: трогать осторожно.","flash_cs_n"],
+  [59,"flash_clk","SPI Flash CLK","","flash_clk"],
+  [61,"flash_mosi","SPI Flash MOSI","","flash_mosi"],
+  [62,"flash_miso","SPI Flash MISO","","flash_miso"]
+];
+
+const SUGGEST = {15:"led[0]",16:"led[1]",17:"led[2]",18:"led[3]",19:"led[4]",20:"led[5]",79:"ws2812",56:"i2s_bclk",54:"i2s_din",55:"i2s_lrck",51:"pa_en",77:"lcd_clk",48:"lcd_de",49:"lcd_bl",25:"lcd_hsync",26:"lcd_vsync",85:"sd_dat1",80:"sd_dat2"};
+
+const $ = s => document.querySelector(s);
+const all = [];
+let active = new Set(), query = "", selected = null;
+let builder = [];
+try { builder = JSON.parse(localStorage.getItem("tn20k-cst") || "[]"); } catch(e) { builder = []; }
+
+function tagFor(p){
+  const [pin,g,cat,funcs,joy,spec] = p;
+  let h = "";
+  if (cat==="pwr"||cat==="gnd") return joy ? `<span class="tag lite">${joy.replace("Геймпад ","DS2-")}</span>` : "";
+  funcs.forEach(f => h += `<span class="tag" style="background:${CATS[cat].color}">${f}</span>`);
+  if (cat==="free") h += `<span class="tag" style="background:var(--c-free)">свободен</span>`;
+  if (joy) h += `<span class="tag lite">${joy.replace("Геймпад ","DS2-")}</span>`;
+  if (spec) h += `<span class="tag gclk">${spec}</span>`;
+  return h;
+}
+function build(side, list){
+  const col = side==="L" ? $("#colL") : $("#colR");
+  const pads = side==="L" ? $("#padsL") : $("#padsR");
+  list.forEach((p,i) => {
+    const [pin,g,cat] = p;
+    const rec = {side, idx:i+1, pin, g, cat, funcs:p[3], joy:p[4], spec:p[5], note:p[6], io: typeof pin==="number"};
+    rec.key = side+i; all.push(rec);
+    const row = document.createElement("div");
+    row.className="row"; row.tabIndex=0; row.dataset.key=rec.key;
+    row.setAttribute("role","button");
+    row.setAttribute("aria-label", `Вывод ${pin} ${(rec.funcs||[]).join(" ")}`);
+    const num = rec.io ? `<span class="num">${pin}</span>` : `<span class="num ${cat}" style="${cat==="pwr"?"background:var(--c-pwr);color:#fff;border:none":"background:var(--c-gnd);color:var(--bg);border:none"}">${pin}</span>`;
+    const gn = `<span class="gname">${g||""}</span>`;
+    const tags = `<span style="display:flex;gap:4px;flex-wrap:nowrap">${tagFor(p)}</span>`;
+    row.innerHTML = side==="L" ? tags+gn+num : num+gn+tags;
+    row.addEventListener("click",()=>select(rec.key));
+    row.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){e.preventDefault();select(rec.key);} });
+    col.appendChild(row);
+    const pad = document.createElement("div"); pad.className="pad"; pad.dataset.key=rec.key; pad.innerHTML="<i></i>";
+    pads.appendChild(pad);
+    rec.row=row; rec.pad=pad;
+  });
+}
+build("L",LEFT); build("R",RIGHT);
+
+INTERNAL.forEach((r,i)=>{
+  const rec = {side:"I", key:"I"+i, pin:r[0], sig:r[1], unit:r[2], note:r[3], port:r[4], io:true, internal:true, cat:"int"};
+  all.push(rec);
+  const tr = document.createElement("tr"); tr.className="irow"; tr.tabIndex=0; tr.dataset.key=rec.key;
+  tr.innerHTML = `<td class="mono"><b>${r[0]}</b></td><td class="mono">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td>`;
+  tr.addEventListener("click",()=>select(rec.key));
+  tr.addEventListener("keydown",e=>{ if(e.key==="Enter"){select(rec.key);} });
+  $("#itbody").appendChild(tr); rec.row=tr;
+});
+
+// filters
+Object.entries(CATS).forEach(([k,v])=>{
+  const b = document.createElement("button");
+  b.className="chip"; b.type="button"; b.setAttribute("aria-pressed","false");
+  b.innerHTML=`<span class="dot" style="background:${v.color}"></span>${v.name}`;
+  b.addEventListener("click",()=>{ active.has(k)?active.delete(k):active.add(k); b.setAttribute("aria-pressed",active.has(k)); apply(); });
+  $("#filters").appendChild(b);
+});
+$("#q").addEventListener("input",e=>{ query=e.target.value.trim().toLowerCase(); apply(); });
+
+function matches(r){
+  if (r.internal) return true;
+  let okCat = active.size===0 || active.has(r.cat) || (active.has("clk") && r.spec) || (active.has("joy") && r.joy) || (active.has("free") && r.cat==="joy");
+  let text = [r.pin, r.g, ...(r.funcs||[]), r.joy, r.spec, r.note, CATS[r.cat]?.name].join(" ").toLowerCase();
+  let okQ = !query || text.includes(query);
+  return okCat && okQ;
+}
+function apply(){
+  all.forEach(r=>{ if(r.internal) return; const m=matches(r); r.row.classList.toggle("dim",!m); r.pad.classList.toggle("dim",!m); });
+}
+
+function conflicts(r){
+  const out=[];
+  if (r.cat==="led" && r.joy) out.push("Светодиод и второй геймпад DS2 на одном выводе: при подключённом геймпаде LED использовать нельзя.");
+  if (r.cat==="lcd") out.push("Занят, только если подключён RGB-дисплей. Дисплей и HDMI используют общие выводы 33–40 (и 25/26), поэтому вместе не работают.");
+  if (r.cat==="audio") out.push("Занят, если нужен звук через MAX98357A. Иначе можно использовать, но усилитель останется подключённым к линии.");
+  if (r.cat==="hdmi") out.push("Нужен для чтения EDID монитора; для простого вывода картинки обычно не требуется. Также линия первого геймпада.");
+  if (r.cat==="ws") out.push("Встроенный WS2812 подключён к этой линии; при другом использовании светодиод будет получать мусор.");
+  return out;
+}
+
+function select(key){
+  selected = key;
+  all.forEach(r=>{ r.row.classList.toggle("sel",r.key===key); if(r.pad) r.pad.classList.toggle("sel",r.key===key); });
+  const r = all.find(x=>x.key===key);
+  try { history.replaceState(null,"", r.io && !String(r.pin).includes(",") ? "#pin-"+r.pin : location.pathname); } catch(e){}
+  render(r);
+}
+
+function cstLine(port,pin,iot){
+  return `IO_LOC  "${port}" ${pin};\nIO_PORT "${port}" IO_TYPE=${iot};`;
+}
+function render(r){
+  const el = $("#inspect");
+  if (!r){ el.innerHTML = `<h3>Выберите вывод</h3><p class="empty">Нажмите на вывод на гребёнке или в таблице встроенной периферии.</p>`; return; }
+  if (r.internal){
+    const isDiff = String(r.pin).includes(",");
+    const snippet = isDiff ? `IO_LOC  "${r.port}" ${r.pin};\nIO_PORT "${r.port}" IO_TYPE=LVDS25 PULL_MODE=NONE DRIVE=3.5;` : cstLine(r.port, r.pin, "LVCMOS33");
+    el.innerHTML = `<h3>Вывод ${r.pin} <span class="mono">${r.sig}</span></h3>
+      <dl><dt>Узел</dt><dd>${r.unit}</dd><dt>Где</dt><dd>Внутри платы, на гребёнку не выведен</dd></dl>
+      ${r.note?`<div class="ok">${r.note}</div>`:""}
+      <pre>${snippet}</pre>
+      <div class="btns"><button class="act" type="button" id="addSel">В .cst</button><button class="ghost" type="button" id="copySel">Копировать строки</button></div>`;
+    $("#addSel").onclick=()=>addToBuilder(r.pin, r.port, isDiff?"LVDS25":"LVCMOS33");
+    $("#copySel").onclick=()=>copy(snippet);
+    return;
+  }
+  const head = r.io ? `Вывод ${r.pin} <span class="mono">${r.g} · BANK${BANK(r.g)}</span>` : (r.cat==="pwr" ? `Питание ${r.pin}` : "GND");
+  const place = `${r.side==="L"?"Левая":"Правая"} гребёнка, позиция ${r.idx} сверху`;
+  const funcs = (r.funcs||[]).length ? r.funcs.join(", ") : (r.io ? "нет" : "");
+  const port = SUGGEST[r.pin] || (r.io ? "io_"+r.pin : "");
+  let html = `<h3>${head}</h3><dl><dt>Где</dt><dd>${place}</dd>`;
+  if (r.io) html += `<dt>На плате</dt><dd>${funcs}</dd>`;
+  if (r.joy) html += `<dt>Геймпад</dt><dd>${r.joy}</dd>`;
+  if (r.spec) html += `<dt>Особое</dt><dd class="mono">${r.spec}</dd>`;
+  if (r.io) html += `<dt>Уровень</dt><dd>3,3 В (LVCMOS33)</dd>`;
+  html += `</dl><p style="margin:6px 0">${r.note}</p>`;
+  conflicts(r).forEach(c=> html += `<div class="warn">${c}</div>`);
+  if (r.cat==="free") html += `<div class="ok">Ничего на плате не подключено: можно смело использовать под свою периферию.</div>`;
+  if (r.io){
+    const snip = cstLine(port, r.pin, "LVCMOS33");
+    html += `<pre>${snip}</pre><div class="btns"><button class="act" type="button" id="addSel">В .cst</button><button class="ghost" type="button" id="copySel">Копировать строки</button></div>`;
+    el.innerHTML = html;
+    $("#addSel").onclick=()=>addToBuilder(r.pin, port, "LVCMOS33");
+    $("#copySel").onclick=()=>copy(snip);
+  } else el.innerHTML = html;
+}
+
+function save(){ try{ localStorage.setItem("tn20k-cst", JSON.stringify(builder)); }catch(e){} }
+function addToBuilder(pin, port, iot){
+  if (builder.some(b=>String(b.pin)===String(pin))) { toast(`Вывод ${pin} уже в списке`); return; }
+  builder.push({pin, port, iot}); save(); renderBuilder(); toast(`Вывод ${pin} добавлен`);
+}
+function renderBuilder(){
+  const box = $("#blist"); box.innerHTML="";
+  if (!builder.length){ box.innerHTML = `<p class="empty" style="margin:0">Список пуст.</p>`; }
+  builder.forEach((b,i)=>{
+    const d = document.createElement("div"); d.className="bitem";
+    d.innerHTML = `<span class="mono" style="font-weight:600">${b.pin}</span>
+      <input id="bp${i}" aria-label="Имя порта для вывода ${b.pin}" value="${b.port}">
+      <select id="bt${i}" aria-label="Тип I/O для вывода ${b.pin}">
+        ${["LVCMOS33","LVDS25","LVCMOS18"].map(t=>`<option ${t===b.iot?"selected":""}>${t}</option>`).join("")}
+      </select>
+      <button type="button" aria-label="Убрать вывод ${b.pin}">×</button>`;
+    d.querySelector("input").addEventListener("input",e=>{ b.port=e.target.value; save(); renderCst(); });
+    d.querySelector("select").addEventListener("change",e=>{ b.iot=e.target.value; save(); renderCst(); });
+    d.querySelector("button").addEventListener("click",()=>{ builder.splice(i,1); save(); renderBuilder(); });
+    box.appendChild(d);
+  });
+  renderCst();
+}
+function cstText(){
+  if (!builder.length) return "// добавьте выводы";
+  return "// Tang Nano 20K, GW2AR-LV18QN88C8/I7\n" + builder.map(b=>{
+    const extra = b.iot==="LVDS25" ? " PULL_MODE=NONE DRIVE=3.5" : (/^led\[/.test(b.port) ? " PULL_MODE=UP DRIVE=8" : "");
+    return `IO_LOC  "${b.port}" ${b.pin};\nIO_PORT "${b.port}" IO_TYPE=${b.iot}${extra};`;
+  }).join("\n");
+}
+function renderCst(){ $("#cst").textContent = cstText(); }
+
+$("#copyCst").onclick=()=>copy(cstText());
+$("#clearCst").onclick=()=>{ builder=[]; save(); renderBuilder(); };
+$("#addBase").onclick=()=>{
+  [[4,"clk"],[88,"btn_s1"],[87,"btn_s2"],[15,"led[0]"],[16,"led[1]"],[17,"led[2]"],[18,"led[3]"],[19,"led[4]"],[20,"led[5]"]]
+    .forEach(([p,n])=>{ if(!builder.some(b=>String(b.pin)===String(p))) builder.push({pin:p,port:n,iot:"LVCMOS33"}); });
+  save(); renderBuilder(); toast("Базовые выводы добавлены");
+};
+
+async function copy(t){
+  try { await navigator.clipboard.writeText(t); toast("Скопировано"); }
+  catch(e){ toast("Буфер обмена недоступен: выделите текст вручную"); }
+}
+let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("on"),1600); }
+
+function fromHash(){
+  const m = location.hash.match(/^#pin-(\d+)$/);
+  if (m){ const r = all.find(x=>String(x.pin)===m[1]); if (r){ select(r.key); return true; } }
+  return false;
+}
+window.addEventListener("hashchange", fromHash);
+renderBuilder();
+if (!fromHash()) select("L0");
+
+// --- Встраивание в сайт: тема как у сайта (высоту окна подгоняет сам сайт) ---
+function syncTheme(){
+  try {
+    const dark = parent.document.documentElement.classList.contains("dark");
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch(e){}
+}
+syncTheme();
+try { new MutationObserver(syncTheme).observe(parent.document.documentElement,{attributes:true,attributeFilter:["class"]}); } catch(e){}
+</script>
+</body>
+</html>
