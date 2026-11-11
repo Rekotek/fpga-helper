@@ -51,3 +51,6 @@ if command -v nextpnr-himbaechel >/dev/null 2>&1 && command -v gowin_pack >/dev/
   done
 fi
 rm -rf "$T2"
+
+echo "== Стиль кода: плохо → хорошо"
+sh test/style/check.sh

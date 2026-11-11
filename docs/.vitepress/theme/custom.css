@@ -93,3 +93,7 @@
 .calc .bad, .calc-err { color: #c0392b; }
 .calc-note { font-size: 14px; color: var(--vp-c-text-2); }
 .calc pre { margin: 0; }
+
+/* Чек-лист: квадратик вместо точки */
+.vp-doc .checklist ul { list-style: none; padding-left: 4px; }
+.vp-doc .checklist li { padding-left: 1.6em; text-indent: -1.6em; }

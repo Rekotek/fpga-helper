@@ -1,6 +1,6 @@
 // Отладка на плате: RATE_HZ раз в секунду печатает value в терминал
 // двумя hex-цифрами и переводом строки, например "3F\r\n".
-// Терминал на Mac: screen /dev/cu.usbserial-* 115200
+// Терминал на Mac: picocom -b 115200 /dev/cu.usbserial-XXXX
 module hex_tx #(
     parameter integer CLK_HZ  = 27_000_000,  // частота clk
     parameter integer BAUD    = 115_200,     // скорость UART
@@ -28,8 +28,12 @@ module hex_tx #(
     reg [7:0]   ch;              // НЕ регистр: символ номер idx
     wire        busy;
 
-    uart_tx #(.CLK_HZ(CLK_HZ), .BAUD(BAUD)) u_tx (
-        .clk(clk), .start(start), .data(data), .tx(tx), .busy(busy)
+    uart_tx #(.CLK_HZ(CLK_HZ), .BAUD(BAUD)) tx0 (
+        .clk   (clk),
+        .start (start),
+        .data  (data),
+        .tx    (tx),
+        .busy  (busy)
     );
 
     always @(*) begin

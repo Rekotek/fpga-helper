@@ -44,6 +44,7 @@ export default defineConfig({
             { text: 'Операторы', link: '/verilog/operators' },
             { text: 'Симулятор вентилей', link: '/verilog/gates' },
             { text: 'Тестбенч', link: '/verilog/testbench' },
+            { text: 'Стиль кода и чек-лист', link: '/verilog/style' },
             { text: 'С Arduino на Verilog', link: '/verilog/arduino' },
           ],
         },

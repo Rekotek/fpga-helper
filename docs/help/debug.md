@@ -38,7 +38,7 @@
 Тестбенч может читать любой сигнал схемы по полному имени:
 
 ```verilog
-$display("%t state = %0d, cnt = %0d", $time, dut.state, dut.u_btn.level);
+$display("%t state = %0d, level = %b", $time, dut.state, dut.btn0.level);
 ```
 
 `dut` — имя экземпляра в тестбенче, дальше через точку — имена экземпляров внутри. Так можно проверить внутреннее состояние, не выводя его портом.
@@ -170,7 +170,7 @@ SIM_SRC = $(SRC) uart_rx.v
 
 ```sh
 make sim && make && make prog
-screen /dev/cu.usbserial-* 115200      # выход: Ctrl+A, затем K, затем Y
+picocom -b 115200 /dev/cu.usbserial-XXXX     # выход: Ctrl+A, затем Ctrl+X
 ```
 
 ::: tip Проверено

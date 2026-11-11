@@ -15,16 +15,27 @@ module top #(
     always @(posedge clk) alive <= alive + 1'b1;
 
     wire press;
-    button #(.CLK_HZ(CLK_HZ)) u_btn (.clk(clk), .btn(btn_s1), .level(), .press(press));
+    button #(.CLK_HZ(CLK_HZ)) btn0 (
+        .clk   (clk),
+        .btn   (btn_s1),
+        .level (),
+        .press (press)
+    );
 
     reg [7:0] presses = 8'd0;
     always @(posedge clk) if (press) presses <= presses + 1'b1;
 
     wire flash;
-    pulse_stretch #(.CLK_HZ(CLK_HZ), .HOLD_MS(100)) u_str (.clk(clk), .pulse(press), .out(flash));
+    pulse_stretch #(.CLK_HZ(CLK_HZ), .HOLD_MS(100)) str0 (
+        .clk   (clk),
+        .pulse (press),
+        .out   (flash)
+    );
 
-    hex_tx #(.CLK_HZ(CLK_HZ), .BAUD(115_200), .RATE_HZ(10)) u_hex (
-        .clk(clk), .value(presses), .tx(uart_tx)
+    hex_tx #(.CLK_HZ(CLK_HZ), .BAUD(115_200), .RATE_HZ(10)) hex0 (
+        .clk   (clk),
+        .value (presses),
+        .tx    (uart_tx)
     );
 
     assign led[0] = ~alive[24];   // светодиоды горят по нулю
