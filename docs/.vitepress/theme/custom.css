@@ -50,3 +50,27 @@
 .pinout-page .VPDoc .content {
   max-width: 1240px;
 }
+
+/* Схемы на странице «Что такое ПЛИС»: цвета берутся из темы сайта */
+.fig { margin: 20px 0 8px; }
+.fig svg { width: 100%; height: auto; display: block; }
+.fig .cap { font-size: 14px; color: var(--vp-c-text-2); margin-top: 6px; }
+.fig text { fill: var(--vp-c-text-1); font-family: var(--vp-font-family-base); font-size: 13px; }
+.fig text.mono { font-family: var(--vp-font-family-mono); font-size: 12px; }
+.fig text.dim { fill: var(--vp-c-text-2); font-size: 12px; }
+.fig text.on-acc { fill: #fff; font-weight: 600; }
+.fig .box { fill: var(--vp-c-bg-soft); stroke: var(--vp-c-text-3); stroke-width: 1; }
+.fig .chip { fill: var(--vp-c-bg-alt); stroke: var(--vp-c-text-2); stroke-width: 1.5; }
+.fig .acc { fill: var(--vp-c-brand-1); stroke: none; }
+.fig .acc-soft { fill: var(--vp-c-brand-soft); stroke: var(--vp-c-brand-1); stroke-width: 1; }
+.fig .grn { fill: rgba(46, 139, 87, .18); stroke: #2e8b57; stroke-width: 1; }
+.fig .org { fill: rgba(217, 119, 43, .18); stroke: #d9772b; stroke-width: 1; }
+.fig .pur { fill: rgba(123, 79, 208, .16); stroke: #7b4fd0; stroke-width: 1; }
+.fig .wire { stroke: var(--vp-c-text-2); stroke-width: 1.4; fill: none; }
+.fig .wire-acc { stroke: var(--vp-c-brand-1); stroke-width: 2; fill: none; }
+.fig .route { stroke: var(--vp-c-text-3); stroke-width: .8; fill: none; opacity: .55; }
+.fig .arrow { fill: var(--vp-c-text-2); }
+.fig { overflow-x: auto; }
+@media (max-width: 640px) {
+  .fig svg.wide { min-width: 600px; }
+}

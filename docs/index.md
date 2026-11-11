@@ -19,8 +19,8 @@ features:
     details: Установка программ на macOS 27.2 и Windows 11, первый проект и цикл работы make sim → make → make prog.
     link: /start/
   - title: Плата
-    details: Интерактивная распиновка, общие линии, файлы .cst и .sdc, правило 3,3 В.
-    link: /board/pinout
+    details: Что такое ПЛИС и из чего она состоит, интерактивная распиновка, файлы .cst и .sdc, правило 3,3 В.
+    link: /board/fpga
   - title: Язык
     details: Модуль, порты, числа, два вида always, case, операторы, тестбенч. И где аналогия с Arduino обманывает.
     link: /verilog/always

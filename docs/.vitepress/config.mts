@@ -16,7 +16,7 @@ export default defineConfig({
     logo: '/favicon.svg',
     nav: [
       { text: 'Начало', link: '/start/', activeMatch: '^/start/' },
-      { text: 'Плата', link: '/board/pinout', activeMatch: '^/board/' },
+      { text: 'Плата', link: '/board/fpga', activeMatch: '^/board/' },
       { text: 'Verilog', link: '/verilog/basics', activeMatch: '^/verilog/' },
       { text: 'Шаблоны', link: '/patterns/', activeMatch: '^/patterns/' },
       { text: 'Инструменты', link: '/tools/commands', activeMatch: '^/tools/' },
@@ -66,6 +66,7 @@ export default defineConfig({
         {
           text: 'Плата Tang Nano 20K',
           items: [
+            { text: 'Что такое ПЛИС', link: '/board/fpga' },
             { text: 'Распиновка', link: '/board/pinout' },
             { text: 'Файлы .cst и .sdc', link: '/board/constraints' },
             { text: 'Безопасность: 3,3 В', link: '/board/safety' },
