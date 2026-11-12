@@ -54,3 +54,6 @@ rm -rf "$T2"
 
 echo "== Стиль кода: плохо → хорошо"
 sh test/style/check.sh
+
+echo "== Шпаргалка A4"
+python3 test/cheatsheet_check.py

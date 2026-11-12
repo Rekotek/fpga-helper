@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка: Verilog и Tang Nano 20K</title>
+<style>
+  @page { size: A4 portrait; margin: 8mm; }
+  :root { --ink: #14213D; --muted: #5B6476; --acc: #2F6FB0; --line: #D9D4C7; --code: #F3F1EA; --warn: #C0392B; }
+  * { box-sizing: border-box; }
+  html { background: #E9E5DA; }
+  body { margin: 0; color: var(--ink); font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 8.4pt; line-height: 1.24; }
+  .sheet { width: 210mm; min-height: 297mm; margin: 12px auto; padding: 8mm; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.15); }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid var(--acc); padding-bottom: 2mm; margin-bottom: 2.5mm; }
+  h1 { font-size: 14pt; margin: 0; }
+  header .sub { color: var(--muted); font-size: 8pt; }
+  .cols { column-count: 2; column-gap: 5mm; }
+  section { break-inside: avoid; margin: 0 0 2mm; }
+  h2 { font-size: 9.2pt; color: var(--acc); margin: 0 0 1mm; text-transform: uppercase; letter-spacing: .03em; }
+  pre { margin: 0; padding: 1.4mm 2mm; background: var(--code); border-radius: 1.5mm; font: 7.1pt/1.24 ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; white-space: pre; overflow: hidden; }
+  code { font: 7.6pt ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace; background: var(--code); padding: 0 .6mm; border-radius: 1mm; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border-bottom: 1px solid var(--line); padding: .55mm 1mm .55mm 0; vertical-align: top; text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 7.6pt; }
+  td:first-child { white-space: nowrap; }
+  .note { color: var(--muted); font-size: 7.6pt; margin-top: .8mm; }
+  .rules li { margin: 0 0 .6mm; }
+  .rules { margin: 0; padding-left: 4mm; }
+  .warn { color: var(--warn); font-weight: 700; }
+  .c { color: #6B7280; }
+  footer { margin-top: 1mm; padding-top: 1.2mm; border-top: 1px solid var(--line); color: var(--muted); font-size: 7.4pt; display: flex; justify-content: space-between; }
+  .print { position: fixed; right: 14px; top: 14px; background: var(--acc); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; font: 600 14px -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+  @media print {
+    html { background: #fff; }
+    .sheet { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
+    .print { display: none; }
+  }
+</style>
+</head>
+<body>
+<button class="print" onclick="window.print()">Печать</button>
+<div class="sheet">
+<header>
+  <h1>Verilog и Tang Nano 20K — шпаргалка</h1>
+  <span class="sub">fpga-helper.vercel.app · Verilog-2005 · GW2AR-18C</span>
+</header>
+<div class="cols">
+
+<section>
+<h2>4 правила</h2>
+<ol class="rules">
+  <li><b>Это схема, а не программа:</b> все строки работают одновременно.</li>
+  <li><code>always @(posedge clk)</code> — только <code>&lt;=</code>. <code>always @(*)</code> — только <code>=</code>, значение по умолчанию первой строкой, <code>default</code>.</li>
+  <li>Светодиоды горят по <b>нулю</b>: <code>assign led = ~x;</code></li>
+  <li>Сначала <code>make sim</code>, потом <code>make prog</code>.</li>
+</ol>
+</section>
+
+<section>
+<h2>Модуль и порты</h2>
+<pre data-part="top">module top #(
+    parameter integer CLK_HZ = 27_000_000
+) (
+    input  wire       clk,     // 27 МГц, вывод 4
+    input  wire       btn_s1,  // S1, вывод 88
+    output wire [5:0] led      // 15–20, горят по 0
+);</pre>
+</section>
+
+<section>
+<h2>Тик: N раз в секунду</h2>
+<pre data-part="top">    localparam integer LAST = CLK_HZ / 10 - 1; // 10 Гц
+    reg  [21:0] div = 22'd0;          // 2^22 &gt; LAST
+    wire        tick = (div == LAST);
+    always @(posedge clk)
+        if (tick) div &lt;= 22'd0;
+        else      div &lt;= div + 1'b1;</pre>
+</section>
+
+<section>
+<h2>Чужой вход: 2 триггера</h2>
+<pre data-part="top">    reg s1_meta = 1'b0, s1_sync = 1'b0;
+    always @(posedge clk) begin
+        s1_meta &lt;= btn_s1;
+        s1_sync &lt;= s1_meta;
+    end</pre>
+<div class="note">Кнопка для счёта нажатий — ещё антидребезг (опрос раз в 10 мс) и фронт: <code>press = db &amp; ~prev</code>.</div>
+</section>
+
+<section>
+<h2>Автомат: два блока</h2>
+<pre data-part="top">    localparam [1:0] S_STOP = 2'd0, S_RUN = 2'd1;
+    reg [1:0] state = S_STOP;
+    reg [1:0] next;                    // НЕ регистр
+    always @(*) begin
+        next = state;                  // по умолчанию
+        case (state)
+            S_STOP:  if (s1_sync)  next = S_RUN;
+            S_RUN:   if (!s1_sync) next = S_STOP;
+            default: next = S_STOP;
+        endcase
+    end
+    always @(posedge clk) state &lt;= next;</pre>
+</section>
+
+<section>
+<h2>Регистр и выход</h2>
+<pre data-part="top">    reg [5:0] run = 6'b000001;         // бегущий огонь
+    always @(posedge clk)
+        if (tick &amp;&amp; state == S_RUN)
+            run &lt;= {run[4:0], run[5]};  // по кругу
+    assign led = ~run;                 // горят по нулю
+endmodule</pre>
+</section>
+
+<section>
+<h2>Числа и операторы</h2>
+<table>
+<tr><td><code>8'hFF</code> <code>4'b1010</code> <code>6'd0</code></td><td>ширина ' основание значение</td></tr>
+<tr><td><code>27_000_000</code></td><td><code>_</code> — для чтения</td></tr>
+<tr><td><code>x[3:0]</code> <code>x[7]</code></td><td>биты 3…0, бит 7</td></tr>
+<tr><td><code>{a, b}</code> <code>{4{x}}</code></td><td>склеить; повторить 4 раза</td></tr>
+<tr><td><code>~ &amp; | ^</code></td><td>побитовые НЕ, И, ИЛИ, искл. ИЛИ</td></tr>
+<tr><td><code>! &amp;&amp; ||</code></td><td>логические (для условий)</td></tr>
+<tr><td><code>== != &lt; &gt;=</code></td><td>сравнение</td></tr>
+<tr><td><code>=== !==</code></td><td>в тесте: ловят <code>x</code> и <code>z</code></td></tr>
+<tr><td><code>c ? a : b</code></td><td>мультиплексор</td></tr>
+<tr><td><code>&lt;&lt; &gt;&gt;</code></td><td>сдвиг (на константу — просто провода)</td></tr>
+</table>
+<div class="note">Битов нужно: 2<sup>N</sup> &gt; LAST. Ширина константы = ширине регистра.</div>
+</section>
+
+<section>
+<h2>Тестбенч</h2>
+<pre data-part="tb">`timescale 1ns / 100ps
+module tb_top;
+    reg clk = 1'b0, s1 = 1'b0;
+    wire [5:0] led;
+    always #18.5 clk = ~clk;           // 27 МГц
+    top #(.CLK_HZ(100)) dut (       // маленький CLK_HZ
+        .clk(clk), .btn_s1(s1), .led(led));
+    initial begin
+        $dumpfile("tb_top.vcd");
+        $dumpvars(0, tb_top);
+        s1 = 1'b1; repeat (35) @(negedge clk);
+        if (led !== ~6'b001000)
+            $display("ОШИБКА: %b", ~led);
+        else $display("ТЕСТ ПРОЙДЕН");
+        $finish;
+    end
+endmodule</pre>
+<div class="note"><code>repeat (n) @(posedge clk);</code> · <code>wait (busy == 0);</code> · <code>$display("%d %h %b %t", …)</code></div>
+</section>
+
+<section>
+<h2>Make</h2>
+<table>
+<tr><td><code>make sim</code></td><td>тест в Icarus</td></tr>
+<tr><td><code>make wave</code></td><td>диаграмма в Surfer</td></tr>
+<tr><td><code>make</code></td><td>синтез → P&amp;R → <code>top.fs</code></td></tr>
+<tr><td><code>make report</code></td><td>LUT, DFF; нет <code>DL</code>? <code>PASS</code>?</td></tr>
+<tr><td><code>make prog</code></td><td>в SRAM (до выключения)</td></tr>
+<tr><td><code>make flash</code></td><td>во Flash (навсегда)</td></tr>
+<tr><td><code>make clean</code></td><td>удалить сборку</td></tr>
+</table>
+<div class="note">Терминал: <code>picocom -b 115200 /dev/cu.usbserial-…</code>, выход <b>Ctrl+A Ctrl+X</b>. Перед прошивкой терминал закрыть.</div>
+</section>
+
+<section>
+<h2>Выводы платы</h2>
+<table>
+<tr><td>Такт 27 МГц</td><td><b>4</b></td></tr>
+<tr><td>Кнопки S1 / S2 (нажата = 1)</td><td><b>88</b> / <b>87</b></td></tr>
+<tr><td>LED0…LED5 (горят по 0)</td><td><b>15–20</b> (17–20 — джойстик 2)</td></tr>
+<tr><td>UART: TX ПЛИС / RX ПЛИС</td><td><b>69</b> / <b>70</b></td></tr>
+<tr><td>WS2812</td><td><b>79</b></td></tr>
+<tr><td>Свободные</td><td><b>73 74 75 76 86</b></td></tr>
+<tr><td>HDMI / LCD (общие)</td><td>33–40</td></tr>
+<tr><td>Flash прошивки — не трогать</td><td>59–62</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Файл .cst</h2>
+<pre data-part="cst">IO_LOC  "clk" 4;
+IO_PORT "clk" IO_TYPE=LVCMOS33 PULL_MODE=NONE;
+IO_LOC  "btn_s1" 88;
+IO_PORT "btn_s1" IO_TYPE=LVCMOS33 PULL_MODE=DOWN;
+IO_LOC  "led[0]" 15;
+IO_PORT "led[0]" IO_TYPE=LVCMOS33 DRIVE=8;</pre>
+<div class="note">Имя в кавычках — буква в букву как порт в <code>top</code>. <code>led[1]…led[5]</code> — выводы 16…20.</div>
+</section>
+
+<section>
+<h2>Железо</h2>
+<ul class="rules">
+  <li><span class="warn">Только 3,3 В.</span> 5 В на вывод — сгорит. Контакты 5V и 3V3 — выходы.</li>
+  <li>Светодиод — через 330 Ом, не больше 8 мА с вывода.</li>
+  <li>Провода — при отключённом USB. GND общий.</li>
+</ul>
+</section>
+
+</div>
+<footer><span>Подробно: fpga-helper.vercel.app</span><span>Код этого листа собран в один проект и проверен тестом и синтезом</span></footer>
+</div>
+</body>
+</html>

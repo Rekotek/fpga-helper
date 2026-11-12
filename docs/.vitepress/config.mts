@@ -32,6 +32,7 @@ export default defineConfig({
             { text: 'Установка на macOS 27.2', link: '/start/macos' },
             { text: 'Установка на Windows 11', link: '/start/windows' },
             { text: 'Первый проект: основы работы', link: '/start/first-project' },
+            { text: 'Карта курса', link: '/start/course-map' },
           ],
         },
       ],
@@ -86,6 +87,7 @@ export default defineConfig({
           text: 'Инструменты',
           items: [
             { text: 'Калькуляторы', link: '/tools/calculators' },
+            { text: 'Шпаргалка A4', link: '/tools/cheatsheet' },
             { text: 'Команды', link: '/tools/commands' },
             { text: 'Makefile', link: '/tools/makefile' },
             { text: 'Горячие клавиши', link: '/tools/keys' },

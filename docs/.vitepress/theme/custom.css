@@ -97,3 +97,10 @@
 /* Чек-лист: квадратик вместо точки */
 .vp-doc .checklist ul { list-style: none; padding-left: 4px; }
 .vp-doc .checklist li { padding-left: 1.6em; text-indent: -1.6em; }
+
+/* Шпаргалка A4 */
+.sheet-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.vp-doc a.sheet-btn { display: inline-block; padding: 8px 16px; border-radius: 20px; border: 1px solid var(--vp-c-brand-1); font-weight: 600; text-decoration: none; color: var(--vp-c-brand-1); }
+.vp-doc a.sheet-btn.primary { background: var(--vp-button-brand-bg); border-color: var(--vp-button-brand-border); color: var(--vp-button-brand-text); }
+.vp-doc a.sheet-btn:hover { opacity: .85; }
+.sheet-preview img { width: 100%; max-width: 560px; height: auto; border: 1px solid var(--vp-c-divider); border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }

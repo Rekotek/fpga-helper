@@ -14,6 +14,9 @@ hero:
     - theme: alt
       text: Ошибки
       link: /help/errors
+    - theme: alt
+      text: Шпаргалка A4
+      link: /tools/cheatsheet
 features:
   - title: Начало
     details: Установка программ на macOS 27.2 и Windows 11, первый проект и цикл работы make sim → make → make prog.
