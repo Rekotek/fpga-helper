@@ -52,6 +52,27 @@ if command -v nextpnr-himbaechel >/dev/null 2>&1 && command -v gowin_pack >/dev/
 fi
 rm -rf "$T2"
 
+echo "== Справочник языка: примеры"
+T3=$(mktemp -d); R=docs/snippets/ref
+cp $R/ram.hex "$T3"; cp $R/ram.hex "$T3/prog.hex"
+iverilog -g2005 -Wall -o "$T3/r.vvp" $R/tb_ref.v $R/blocks.v $R/ram32.v $R/mac.v $R/relu_sat.v $R/sign_ext.v $R/gates.v 2>&1 | grep -v timescale | grep . && exit 1
+(cd "$T3" && vvp -n r.vvp) | grep -E "ТЕСТ|ОШИБ"
+if command -v yosys >/dev/null 2>&1; then
+  for m in blocks ram32 mac relu_sat sign_ext gates; do
+    cp $R/$m.v "$T3"
+    if (cd "$T3" && yosys -q -p "read_verilog $m.v; synth_gowin -top $m -family gw2a" >"$m.log" 2>&1) && ! grep -q Warning "$T3/$m.log"; then
+      echo "$m: OK, без предупреждений"
+    else
+      echo "$m: ОШИБКА"; cat "$T3/$m.log"; exit 1
+    fi
+  done
+fi
+rm -rf "$T3"
+
+echo "== Справочник языка: ошибки"
+sh test/ref/check.sh >/tmp/ref_check.log 2>&1 || { cat /tmp/ref_check.log; exit 1; }
+tail -1 /tmp/ref_check.log
+
 echo "== Стиль кода: плохо → хорошо"
 sh test/style/check.sh
 

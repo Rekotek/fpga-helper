@@ -49,6 +49,19 @@ export default defineConfig({
             { text: 'С Arduino на Verilog', link: '/verilog/arduino' },
           ],
         },
+        {
+          text: 'Справочник языка',
+          items: [
+            { text: 'Указатель', link: '/verilog/ref/' },
+            { text: 'Модуль и связи', link: '/verilog/ref/module' },
+            { text: 'Числа, шины, склейка', link: '/verilog/ref/data' },
+            { text: 'Операторы', link: '/verilog/ref/operators' },
+            { text: 'always, if, case, for', link: '/verilog/ref/blocks' },
+            { text: 'Массивы и память', link: '/verilog/ref/memory' },
+            { text: 'Числа со знаком', link: '/verilog/ref/signed' },
+            { text: 'Тестбенч: время и печать', link: '/verilog/ref/testbench' },
+          ],
+        },
       ],
       '/patterns/': [
         {
