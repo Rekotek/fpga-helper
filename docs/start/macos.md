@@ -89,13 +89,23 @@ ls -d oss-cad-suite*
   tar -xzf oss-cad-suite-darwin-arm64-*.tgz -C ~
   ```
 
+- Напечатан файл `.tar` без `.gz` (Safari снял сжатие, но не распаковал) → распакуйте без ключа `z`:
+
+  ```sh
+  tar -xf oss-cad-suite-darwin-arm64-*.tar -C ~
+  ```
+
 - Напечатана папка `oss-cad-suite` (Safari распаковал сам) → перенесите:
 
   ```sh
   mv ~/Downloads/oss-cad-suite ~/
   ```
 
-Проверка: `ls ~/oss-cad-suite/bin | head` → ✅ список программ.
+- Напечатано `….download` → загрузка ещё идёт, дождитесь конца.
+
+❌ `zsh: no matches found` — в папке нет файла с таким именем. Ещё раз `ls -d oss-cad-suite*` и выберите строку выше по тому, что напечатано.
+
+Проверка: `ls ~/oss-cad-suite/bin | head` → ✅ список программ. Архив в загрузках после этого можно удалить (около 2 ГБ).
 
 ### Снять карантин
 
