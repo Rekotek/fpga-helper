@@ -71,7 +71,9 @@ button.btn:hover { border-color: var(--fpga); }
 .msg.bad { background: var(--warn-soft); color: var(--ink); border-left: 4px solid var(--warn); }
 .msg.info { background: var(--fpga-soft); color: var(--ink); border-left: 4px solid var(--fpga); }
 .diagram { overflow-x: auto; }
-svg { display: block; max-width: 100%; height: auto; }
+svg { display: block; max-width: none; }
+.chk code, .note code { white-space: nowrap; }
+.rowlbl { cursor: pointer; }
 .cell { cursor: pointer; }
 .cell:focus-visible rect, .tab:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
 .note { font-size: 14px; color: var(--muted); margin: 0; }
@@ -102,7 +104,7 @@ svg { display: block; max-width: 100%; height: auto; }
       </div>
       <!-- Режим «Угадай функцию» -->
       <div id="guess-panel" style="display:none; gap:12px">
-        <p class="task">В LUT4 зашита одна из функций списка. Ячейки скрыты: переключайте входы и смотрите на выход. Каждое новое сочетание входов — один вопрос.</p>
+        <p class="task">В LUT4 зашита одна из функций списка. Ячейки скрыты: переключайте входы (или щёлкайте по номеру ячейки) и смотрите на выход. Каждое новое сочетание входов — один вопрос.</p>
         <div class="stat" id="guess-count">Вопросов задано: 0 из 16</div>
         <label class="lbl" for="guess-answer">Мой ответ</label>
         <select id="guess-answer"></select>
@@ -111,7 +113,7 @@ svg { display: block; max-width: 100%; height: auto; }
           <button class="btn" id="guess-new">Новая загадка</button>
           <button class="btn" id="guess-reveal">Открыть ячейки</button>
         </div>
-        <div id="guess-msg" class="msg info" role="status">Совет: сначала попробуйте 0000 и 1111.</div>
+        <div id="guess-msg" class="msg info" role="status">Выход при 0000 уже виден — попробуйте 1111, потом по одному входу.</div>
       </div>
 
       <h2>Входы</h2>
@@ -141,7 +143,7 @@ svg { display: block; max-width: 100%; height: auto; }
     { id: "nand2", n: 2, name: "NAND двух входов", text: "AND с перевёрнутым выходом: 0 только когда оба входа равны 1.", f: a => 1 - (bit(a,0) & bit(a,1)) },
     { id: "vote", n: 3, name: "Голосование трёх судей", text: "Три входа I2, I1, I0. Выход 1, когда «за» хотя бы двое. Это LUT3: 8 ячеек.", f: a => (bit(a,0)+bit(a,1)+bit(a,2)) >= 2 ? 1 : 0 },
     { id: "two4", n: 4, name: "Ровно две из четырёх", text: "Выход 1, когда включены ровно два входа из четырёх — не один и не три.", f: a => ones(a) === 2 ? 1 : 0 },
-    { id: "lock", n: 4, name: "Кодовый замок 0101", text: "Замок открывается только при I3 I2 I1 I0 = 0 1 0 1 (S1 = 1, S2 = 0, вход 73 = 1, вход 74 = 0).", f: a => a === 5 ? 1 : 0 },
+    { id: "lock", n: 4, name: "Кодовый замок 0101", text: "Замок открывается только при I3 I2 I1 I0 = 0101, то есть I0 = 1, I1 = 0, I2 = 1, I3 = 0. Все остальные 15 сочетаний — закрыто.", f: a => a === 5 ? 1 : 0 },
     { id: "free", n: 4, name: "Свободный режим", text: "Никакой проверки: записывайте что угодно и смотрите строку INIT.", f: null }
   ];
   const GUESS = [
@@ -164,6 +166,8 @@ svg { display: block; max-width: 100%; height: auto; }
     n: 4,
     cells: new Array(16).fill(0),
     inp: [0, 0, 0, 0],          // I0..I3
+    progInp: null,              // входы и ячейки режима «Запрограммируй» на время загадки
+    progCells: null,
     wrong: new Set(),
     inv: false,
     g: { idx: 0, asked: new Set(), revealed: false }
@@ -195,6 +199,13 @@ svg { display: block; max-width: 100%; height: auto; }
     const bin = a.toString(2).padStart(st.n, "0");
     $("addr").innerHTML = "Номер ячейки = <b>" + bin + "</b>₂ = <b>" + a + "</b>";
   }
+  function setAddr(a) { for (let k = 0; k < st.n; k++) st.inp[k] = (a >> k) & 1; onInputChange(); }
+  function staleVerdict() {
+    // ячейки изменились — прежний ответ «Верно»/«Ошибок» больше не про эту таблицу
+    if (!st.task.f) return;
+    const m = $("prog-msg");
+    if (m.className !== "msg info") { m.className = "msg info"; m.textContent = "Ячейки изменились — нажмите «Проверить» ещё раз."; }
+  }
   function onInputChange() {
     if (st.mode === "guess") { st.g.asked.add(addr()); updateGuessCount(); }
     renderInputs(); renderSvg(); renderInit();
@@ -215,6 +226,7 @@ svg { display: block; max-width: 100%; height: auto; }
     const outX = xs[st.n - 1] + muxW + 56;
     const W = outX + 70, H = y0 + N * h + 54;
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("width", W); svg.setAttribute("height", H);
     const ink = css("--ink"), muted = css("--muted"), line = css("--line"), fpga = css("--fpga"),
           fsoft = css("--fpga-soft"), warn = css("--warn"), wsoft = css("--warn-soft"), panel = css("--panel");
     const sel = addr();
@@ -234,10 +246,12 @@ svg { display: block; max-width: 100%; height: auto; }
       const tx = el("text", { x: cellX + cellW / 2, y: cy(i) + 5, "text-anchor": "middle", fill: cellShown(i) ? ink : muted,
         "font-family": "ui-monospace, Menlo, monospace", "font-size": 15, "font-weight": 600 }, g);
       tx.textContent = v;
-      t(cellX - 10, cy(i) + 4, i + " = " + i.toString(2).padStart(st.n, "0"),
-        { "text-anchor": "end", fill: isSel ? ink : muted, "font-weight": isSel ? 600 : 400 });
+      const lbl = t(cellX - 10, cy(i) + 4, i + " = " + i.toString(2).padStart(st.n, "0"),
+        { "text-anchor": "end", fill: isSel ? ink : muted, "font-weight": isSel ? 600 : 400, class: "rowlbl" });
+      const hit = el("rect", { x: 0, y: y0 + h * i, width: cellX - 4, height: h, fill: "transparent", class: "rowlbl" }, svg);
+      [lbl, hit].forEach(e => e.addEventListener("click", () => setAddr(i)));
       if (st.mode === "prog") {
-        const toggle = () => { st.cells[i] ^= 1; st.wrong.delete(i); renderSvg(); renderInit(); };
+        const toggle = () => { st.cells[i] ^= 1; st.wrong.delete(i); staleVerdict(); renderSvg(); renderInit(); };
         g.addEventListener("click", toggle);
         g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
       }
@@ -294,6 +308,10 @@ svg { display: block; max-width: 100%; height: auto; }
   }
   function setTask(tk) {
     st.task = tk; st.n = tk.n; st.cells = new Array(16).fill(0); st.inp = [0, 0, 0, 0]; st.wrong.clear();
+    showTask();
+  }
+  function showTask() {
+    const tk = st.task;
     $("task-text").textContent = tk.text;
     const m = $("prog-msg"); m.className = "msg info";
     m.textContent = tk.f ? "Заполните ячейки и нажмите «Проверить»." : "Свободный режим: проверки нет.";
@@ -314,7 +332,7 @@ svg { display: block; max-width: 100%; height: auto; }
     }
     renderSvg();
   });
-  $("clear").addEventListener("click", () => { st.cells = new Array(16).fill(0); st.wrong.clear(); renderSvg(); renderInit(); });
+  $("clear").addEventListener("click", () => { st.cells = new Array(16).fill(0); st.wrong.clear(); staleVerdict(); renderSvg(); renderInit(); });
 
   // ---------- режим «Угадай функцию» ----------
   function fillGuess() {
@@ -327,7 +345,7 @@ svg { display: block; max-width: 100%; height: auto; }
     st.g = { idx: k, asked: new Set(), revealed: false };
     st.inp = [0, 0, 0, 0]; st.g.asked.add(0);
     $("guess-answer").value = "";
-    const m = $("guess-msg"); m.className = "msg info"; m.textContent = "Новая загадка. Совет: сначала попробуйте 0000 и 1111.";
+    const m = $("guess-msg"); m.className = "msg info"; m.textContent = "Новая загадка. Выход при 0000 уже виден — попробуйте 1111, потом по одному входу.";
     updateGuessCount(); renderAll();
   }
   function updateGuessCount() { $("guess-count").textContent = "Вопросов задано: " + st.g.asked.size + " из 16"; }
@@ -358,8 +376,13 @@ svg { display: block; max-width: 100%; height: auto; }
     $("tab-guess").setAttribute("aria-selected", mode === "guess");
     $("prog-panel").style.display = mode === "prog" ? "grid" : "none";
     $("guess-panel").style.display = mode === "guess" ? "grid" : "none";
-    if (mode === "guess") { st.n = 4; st.wrong.clear(); newPuzzle(); }
-    else setTask(st.task);
+    if (mode === "guess") {
+      if (!st.progCells) { st.progCells = st.cells.slice(); st.progInp = st.inp.slice(); }
+      st.n = 4; newPuzzle();
+    } else {
+      if (st.progCells) { st.cells = st.progCells; st.inp = st.progInp; st.progCells = st.progInp = null; }
+      st.n = st.task.n; st.wrong.clear(); showTask();
+    }
   }
   $("tab-prog").addEventListener("click", () => setMode("prog"));
   $("tab-guess").addEventListener("click", () => setMode("guess"));
