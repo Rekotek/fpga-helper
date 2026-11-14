@@ -164,7 +164,9 @@ code --install-extension mshr-h.veriloghdl
 code --install-extension surfer-project.surfer
 ```
 
-✅ `code --version` печатает номер. ❌ VS Code стоял раньше, а `code: command not found` — откройте VS Code, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Shell Command: Install 'code' command in PATH`.
+✅ `code --version` печатает номер, а установка расширения заканчивается строкой `Extension '…' was successfully installed`. Строка `DeprecationWarning: url.parse()` — не ошибка: это внутреннее предупреждение самого VS Code, его можно не замечать.
+
+❌ VS Code стоял раньше, а `code: command not found` — откройте VS Code, <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Shell Command: Install 'code' command in PATH`.
 
 | Расширение | Зачем |
 | --- | --- |
