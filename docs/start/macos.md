@@ -4,7 +4,7 @@
 
 ::: info Коротко
 1. Терминал, Command Line Tools (`make`, `git`), Homebrew.
-2. OSS CAD Suite: распаковать в `~/oss-cad-suite`, снять карантин, добавить в PATH.
+2. OSS CAD Suite: распаковать в `~/Applications/oss-cad-suite`, снять карантин, добавить в PATH.
 3. VS Code с расширениями Verilog и Surfer.
 4. picocom — терминал UART.
 5. Gowin EDA Education — по желанию, для IP-блоков.
@@ -76,9 +76,12 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 
 ❌ Не берите `darwin-x64` (для Intel) и `linux-…`.
 
-### Распаковать в домашнюю папку
+### Распаковать в «Программы»
+
+Ставим в `~/Applications` — папку программ пользователя, чтобы не засорять домашнюю папку. Путь без пробелов, это важно для Makefile.
 
 ```sh
+mkdir -p ~/Applications
 cd ~/Downloads
 ls -d oss-cad-suite*
 ```
@@ -86,33 +89,33 @@ ls -d oss-cad-suite*
 - Напечатан файл `.tgz` → распакуйте (1–3 минуты, без сообщений):
 
   ```sh
-  tar -xzf oss-cad-suite-darwin-arm64-*.tgz -C ~
+  tar -xzf oss-cad-suite-darwin-arm64-*.tgz -C ~/Applications
   ```
 
 - Напечатан файл `.tar` без `.gz` (Safari снял сжатие, но не распаковал) → распакуйте без ключа `z`:
 
   ```sh
-  tar -xf oss-cad-suite-darwin-arm64-*.tar -C ~
+  tar -xf oss-cad-suite-darwin-arm64-*.tar -C ~/Applications
   ```
 
 - Напечатана папка `oss-cad-suite` (Safari распаковал сам) → перенесите:
 
   ```sh
-  mv ~/Downloads/oss-cad-suite ~/
+  mv ~/Downloads/oss-cad-suite ~/Applications/
   ```
 
 - Напечатано `….download` → загрузка ещё идёт, дождитесь конца.
 
 ❌ `zsh: no matches found` — в папке нет файла с таким именем. Ещё раз `ls -d oss-cad-suite*` и выберите строку выше по тому, что напечатано.
 
-Проверка: `ls ~/oss-cad-suite/bin | head` → ✅ список программ. Архив в загрузках после этого можно удалить (около 2 ГБ).
+Проверка: `ls ~/Applications/oss-cad-suite/bin | head` → ✅ список программ (`aigand`, `aigbmc`, …). Архив в загрузках после этого можно удалить (около 2 ГБ).
 
 ### Снять карантин
 
 macOS помечает скачанные файлы «карантином», и сотни программ набора будут спотыкаться о запрет. Снимаем со всей папки:
 
 ```sh
-xattr -dr com.apple.quarantine ~/oss-cad-suite
+xattr -dr com.apple.quarantine ~/Applications/oss-cad-suite
 ```
 
 ✅ Команда ничего не пишет — это успех.
@@ -122,13 +125,14 @@ xattr -dr com.apple.quarantine ~/oss-cad-suite
 PATH — список папок, где Терминал ищет программы. Выполнить **один раз**:
 
 ```sh
-echo 'export PATH="$HOME/oss-cad-suite/bin:$PATH"' >> ~/.zshrc
+echo 'export PATH="$HOME/Applications/oss-cad-suite/bin:$PATH"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
 ### Проверить
 
 ```sh
+which yosys
 yosys -V
 nextpnr-himbaechel --version
 openFPGALoader --Version
@@ -136,7 +140,19 @@ iverilog -V 2>&1 | head -1
 which gowin_pack
 ```
 
-✅ Каждая команда отвечает номером версии или путём внутри `~/oss-cad-suite/bin`. Первый запуск может длиться несколько секунд.
+✅ `which` показывает путь внутри `~/Applications/oss-cad-suite/bin`, остальные команды — номера версий. Первый запуск может длиться несколько секунд.
+
+Так выглядел ответ на настоящем Mac (macOS 27, ноябрь 2026); у вас версии могут быть новее:
+
+```text
+/Users/имя/Applications/oss-cad-suite/bin/yosys
+Yosys 0.71+34 (git sha1 e419c4eef, Release, …)
+"nextpnr-himbaechel" -- Next Generation Place and Route (Version nextpnr-0.11.1-92-g5e2718b6)
+openFPGALoader v1.2.0
+Icarus Verilog version 14.0 (devel) (s20260301-…)
+```
+
+Проверить, что строка PATH одна и путь верный: `grep oss-cad-suite ~/.zshrc`.
 
 ❌ `command not found` — закройте Терминал полностью (<kbd>⌘</kbd> <kbd>Q</kbd>) и откройте снова. ❌ «Не удалось проверить разработчика» или `killed` — повторите снятие карантина.
 
@@ -221,9 +237,9 @@ picocom -b 115200 /dev/cu.usbserial-XXXX
 
 | Что видно | Причина | Что делать |
 | --- | --- | --- |
-| `command not found: yosys` | не прописан PATH или папка не в `~/oss-cad-suite` | шаг «Добавить в PATH»; `ls ~/oss-cad-suite/bin` |
+| `command not found: yosys` | не прописан PATH или папка не в `~/Applications/oss-cad-suite` | шаг «Добавить в PATH»; `ls ~/Applications/oss-cad-suite/bin`; `grep oss-cad-suite ~/.zshrc` |
 | `command not found: brew` | не выполнены Next steps | команды из раздела Homebrew |
-| «Не удалось проверить разработчика», `killed` | карантин | `xattr -dr com.apple.quarantine ~/oss-cad-suite` |
+| «Не удалось проверить разработчика», `killed` | карантин | `xattr -dr com.apple.quarantine ~/Applications/oss-cad-suite` |
 | Gowin требует лицензию | скачана Standard | скачать Education |
 | Плата светится, `--scan-usb` пустой | кабель без данных, хаб, «Не разрешать» | другой кабель напрямую, «Разрешить» |
 | Прошивка висит | открыт picocom или Gowin Programmer | закрыть их, переподключить кабель |
