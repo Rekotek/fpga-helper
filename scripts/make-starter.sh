@@ -11,26 +11,15 @@ cat > "$P/.vscode/tasks.json" <<'J'
 {
   "version": "2.0.0",
   "tasks": [
-    {
-      "label": "Сборка",
-      "type": "shell",
-      "command": "make",
-      "group": { "kind": "build", "isDefault": true },
-      "problemMatcher": []
-    },
-    {
-      "label": "Симуляция",
-      "type": "shell",
-      "command": "make sim",
-      "group": "test",
-      "problemMatcher": []
-    },
-    {
-      "label": "Прошить в SRAM",
-      "type": "shell",
-      "command": "make prog",
-      "problemMatcher": []
-    }
+    { "label": "1. Симуляция (make sim)",      "type": "shell", "command": "make sim",
+      "group": { "kind": "test", "isDefault": true }, "problemMatcher": [] },
+    { "label": "2. Диаграмма (make wave)",     "type": "shell", "command": "make wave",    "problemMatcher": [] },
+    { "label": "3. Сборка (make)",             "type": "shell", "command": "make",
+      "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] },
+    { "label": "4. Отчёт (make report)",       "type": "shell", "command": "make report",  "problemMatcher": [] },
+    { "label": "5. Прошить в SRAM (make prog)", "type": "shell", "command": "make prog",   "problemMatcher": [] },
+    { "label": "6. Прошить во Flash (make flash)", "type": "shell", "command": "make flash", "problemMatcher": [] },
+    { "label": "Очистить (make clean)",        "type": "shell", "command": "make clean",   "problemMatcher": [] }
   ]
 }
 J

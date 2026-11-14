@@ -55,6 +55,49 @@ lesson00_blink/
 code .
 ```
 
+## Где вводить команды
+
+Все команды `make …` выполняются **в папке проекта** (`~/fpga/lesson00_blink`). Есть три способа, выберите удобный.
+
+### Способ 1. Терминал внутри VS Code — основной
+
+Меню **Терминал → Новый терминал** (англ. *Terminal → New Terminal*) или клавиши:
+
+| Mac | Windows |
+| --- | --- |
+| <kbd>⌃</kbd> <kbd>`</kbd> — Control и клавиша под <kbd>Esc</kbd>, слева от <kbd>1</kbd> | <kbd>Ctrl</kbd> <kbd>`</kbd> |
+
+Внизу окна откроется панель терминала, и он **уже стоит в папке проекта** — можно сразу набирать `make sim`. Этими же клавишами панель прячется и показывается снова.
+
+::: tip Клавиша не срабатывает?
+На русской или латышской раскладке <kbd>⌃</kbd> <kbd>`</kbd> иногда не доходит до VS Code. Переключитесь на английскую раскладку или откройте терминал через меню.
+:::
+
+### Способ 2. Задачи VS Code — без набора команд
+
+В шаблоне уже настроены задачи на все шаги:
+
+| Mac | Windows | Что запускает |
+| --- | --- | --- |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>B</kbd> | <kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>B</kbd> | `make` — сборка |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Run Test Task` | <kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Run Test Task` | `make sim` — симуляция |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Run Task` | <kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Run Task` | список: симуляция, диаграмма, сборка, отчёт, прошивка в SRAM и во Flash, очистка |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Rerun Last Task` | <kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Rerun Last Task` | повторить последнюю задачу |
+
+В окне <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> достаточно набрать начало слова: `test`, `run task`, `rerun`. Результат появится в той же панели внизу.
+
+::: info Скачали шаблон раньше 14 ноября 2026?
+В старом шаблоне задач было три (сборка, симуляция, прошивка в SRAM). Новый список — в свежем [fpga-start.zip](/fpga-start.zip): скопируйте из него папку `.vscode` в свой проект.
+:::
+
+### Способ 3. Обычный Терминал (macOS) или Git Bash (Windows)
+
+Сначала перейдите в папку проекта, иначе `make` ответит `No targets specified and no makefile found`:
+
+```sh
+cd ~/fpga/lesson00_blink
+```
+
 ## 3. Цикл работы
 
 Каждый раз один и тот же порядок. **Сначала симуляция, потом плата.**
@@ -153,11 +196,14 @@ code .
 
 ## 6. Кнопки VS Code
 
-| Клавиши | Что делает |
+| Клавиши (Mac / Windows) | Что делает |
 | --- | --- |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>B</kbd> (Win: <kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>B</kbd>) | `make` — сборка |
-| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Tasks: Run Task` | «Симуляция» или «Прошить в SRAM» |
-| <kbd>⌃</kbd> <kbd>`</kbd> | терминал внутри VS Code |
+| <kbd>⌃</kbd> <kbd>`</kbd> / <kbd>Ctrl</kbd> <kbd>`</kbd> | терминал внутри VS Code: показать и спрятать |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>B</kbd> / <kbd>Ctrl</kbd> <kbd>⇧</kbd> <kbd>B</kbd> | `make` — сборка |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Run Test Task` | `make sim` — симуляция |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Run Task` | любая задача из списка |
+| <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>P</kbd> → `Rerun Last Task` | повторить последнюю |
+| <kbd>⌘</kbd> <kbd>S</kbd> / <kbd>Ctrl</kbd> <kbd>S</kbd> | сохранить файл — **перед каждой сборкой**: `make` берёт файл с диска |
 
 Остальные клавиши — [Горячие клавиши](/tools/keys).
 
