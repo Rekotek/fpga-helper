@@ -63,7 +63,7 @@ FREQ    = 27
 SRC     = top.v                 # файлы схемы
 SIM_SRC = $(SRC)                # файлы для симуляции
 HEX     =                       # файлы памяти
-SDC     = top.sdc               # пусто, если .sdc нет
+SDC     = $(wildcard top.sdc)    # top.sdc, если он есть в папке
 ```
 
 `$(SRC)` подставляет значение переменной. Всё после `#` — комментарий.
@@ -89,7 +89,7 @@ SDC     = top.sdc               # пусто, если .sdc нет
 | С PLL (урок 12) | `SRC = top.v pll.v`<br>`SIM_SRC = top.v pll_sim.v` |
 | HDMI (уроки 13–14) | `SRC = top.v video_timing.v dvi_tx.v tmds_enc.v pll.v`<br>`SIM_SRC = top.v video_timing.v dvi_tx.v tmds_enc.v pll_sim.v gowin_sim.v` |
 | С памятью из файла (урок 15) | добавить `rom.v`, `ram_dp.v` в оба списка и `HEX = font.hex text.hex` |
-| Без `.sdc` | `SDC =` (пусто) |
+| Без такта (как в уроке 2) | ничего: удалите `top.sdc`, Makefile это заметит сам (`$(wildcard top.sdc)`), а `make report` напишет «в схеме нет такта» |
 
 ::: tip Почему два списка
 Icarus не знает блоков Gowin (rPLL, CLKDIV, OSER10). Для симуляции вместо них подключаются модели `pll_sim.v` и `gowin_sim.v`, а в сборку идут настоящие `pll.v`. Перепутали — см. [Ошибки → PLL](/help/errors#pll-и-два-такта).

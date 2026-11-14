@@ -16,7 +16,7 @@ FREQ    = 27
 SRC     = top.v                 # файлы схемы: top.v uart_tx.v ...
 SIM_SRC = $(SRC)                # для симуляции (с PLL: top.v pll_sim.v ...)
 HEX     =                       # файлы памяти: font.hex text.hex
-SDC     = top.sdc               # пусто, если файла .sdc нет
+SDC     = $(wildcard top.sdc)    # top.sdc, если он есть в папке; без такта файл не нужен
 
 SDC_OPT = $(if $(strip $(SDC)),--sdc $(SDC),)
 
@@ -29,7 +29,7 @@ top_pnr.json: top.json top.cst $(SDC)
 	nextpnr-himbaechel --json top.json --write top_pnr.json \
 	  --device $(DEVICE) --vopt family=$(FAMILY) \
 	  --vopt cst=top.cst --freq $(FREQ) $(SDC_OPT) 2> pnr.log || { grep ERROR pnr.log; exit 1; }
-	@sed -n '/Routing complete/,$$p' pnr.log | grep "Max frequency"
+	@sed -n '/Routing complete/,$$p' pnr.log | grep "Max frequency" || echo "Max frequency: в схеме нет такта — проверять нечего"
 
 top.fs: top_pnr.json
 	gowin_pack -d $(FAMILY) -o top.fs top_pnr.json
@@ -52,7 +52,7 @@ flash: top.fs
 report: top.fs
 	@yosys -p "read_json top.json; stat" | sed -n '/cells$$/,/^$$/p'
 	@grep -E "(LUT4|ALU|DFF|BSRAM|rPLL|CLKDIV|IOLOGICO): +[0-9]+/" pnr.log
-	@sed -n '/Routing complete/,$$p' pnr.log | grep "Max frequency"
+	@sed -n '/Routing complete/,$$p' pnr.log | grep "Max frequency" || echo "Max frequency: в схеме нет такта — проверять нечего"
 
 clean:
 	rm -f top.json top_pnr.json pnr.log top.fs tb.vvp tb_top.vcd
