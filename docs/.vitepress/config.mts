@@ -92,6 +92,7 @@ export default defineConfig({
             { text: 'Файлы .cst и .sdc', link: '/board/constraints' },
             { text: 'Безопасность: 3,3 В', link: '/board/safety' },
             { text: 'Внешние устройства', link: '/board/external' },
+            { text: 'Tang Nano 9K', link: '/board/tang-nano-9k' },
           ],
         },
       ],

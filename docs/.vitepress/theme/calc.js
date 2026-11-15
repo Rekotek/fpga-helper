@@ -84,14 +84,24 @@ export function ws2812(clkHz) {
 export const ODIVS = [2, 4, 8, 16, 32, 48, 64, 80, 96, 112, 128]
 /** Пределы GW2AR-18 C8/I7, даташит DS226 (как в курсе): МГц. */
 export const PLL_LIMITS = { pfdMin: 3, pfdMax: 500, vcoMin: 500, vcoMax: 1250, outMin: 3.90625, outMax: 625 }
+/**
+ * Платы для калькулятора PLL. 9K: GW1NR-9 C6/I5, даташит DS117-2.9.3E, «PLL Switching Characteristics»;
+ * DEVICE "GW1NR-9C" — как в примерах apicula (pll/GW1N-9C-dyn.vh). Такт 27 МГц: 20K — вывод 4, 9K — вывод 52.
+ */
+export const PLL_BOARDS = {
+  '20k': { name: 'Tang Nano 20K', chip: 'GW2AR-18 C8/I7', doc: 'DS226', device: 'GW2AR-18C', clkPin: 4, limits: PLL_LIMITS },
+  '9k':  { name: 'Tang Nano 9K',  chip: 'GW1NR-9 C6/I5',  doc: 'DS117', device: 'GW1NR-9C',  clkPin: 52,
+           limits: { pfdMin: 3, pfdMax: 400, vcoMin: 400, vcoMax: 1200, outMin: 3.125, outMax: 600 } },
+}
 
 /**
  * Перебор rPLL. fin, want — МГц. useSdiv — разрешить выход CLKOUTD (делитель SDIV 2…128, чётный).
  * Порядок перебора и выбор лучшего — как в pll_search.py: idiv↑, fbdiv↑, sdiv↑, первый допустимый ODIV;
  * лучший — строго меньшая |ошибка|. Возвращает лучший и до `top` других разных вариантов.
+ * board — '20k' (по умолчанию) или '9k': у плат разные пределы PFD/VCO/CLKOUT.
  */
-export function pllSearch(fin, want, { useSdiv = false, top = 5 } = {}) {
-  const L = PLL_LIMITS
+export function pllSearch(fin, want, { useSdiv = false, top = 5, board = '20k' } = {}) {
+  const L = PLL_BOARDS[board].limits
   const all = []
   let best = null
   const sdivs = useSdiv ? [1, ...Array.from({ length: 64 }, (_, i) => 2 * (i + 1))] : [1]
@@ -132,7 +142,8 @@ export function pllSearch(fin, want, { useSdiv = false, top = 5 } = {}) {
 }
 
 /** Текст модуля pll.v для найденных делителей (тот же вид, что в уроке 12). */
-export function pllVerilog(c, fin = 27) {
+export function pllVerilog(c, fin = 27, board = '20k') {
+  const B = PLL_BOARDS[board]
   const out = c.SDIV > 1 ? 'CLKOUTD' : 'CLKOUT'
   const sdiv = c.SDIV > 1 ? c.SDIV : 2
   const fmt = x => x.toFixed(6).replace(/\.?0+$/, '')
@@ -141,7 +152,7 @@ export function pllVerilog(c, fin = 27) {
     `// CLKOUT = ${fmt(fin)} × ${c.FBDIV_SEL + 1} / ${c.IDIV_SEL + 1} = ${fmt(c.clkout)} МГц; VCO = CLKOUT × ${c.ODIV_SEL} = ${fmt(c.vco)} МГц; PFD = ${fmt(c.pfd)} МГц.`,
     c.SDIV > 1 ? `// CLKOUTD = CLKOUT / ${c.SDIV} = ${fmt(c.f)} МГц.` : null,
     `module pll (`,
-    `    input  wire clkin,          // ${fmt(fin)} МГц, вывод 4`,
+    `    input  wire clkin,          // ${fmt(fin)} МГц, вывод ${B.clkPin}${board === '20k' ? '' : ` (${B.name})`}`,
     `    output wire clkout,         // ${fmt(c.f)} МГц`,
     `    output wire lock            // 1 — частота захвачена`,
     `);`,
@@ -151,7 +162,7 @@ export function pllVerilog(c, fin = 27) {
     `        .FBDIV_SEL    (${c.FBDIV_SEL}),`,
     `        .ODIV_SEL     (${c.ODIV_SEL}),`,
     `        .DYN_SDIV_SEL (${sdiv}),`,
-    `        .DEVICE       ("GW2AR-18C")`,
+    `        .DEVICE       ("${B.device}")`,
     `    ) rpll0 (`,
     `        .CLKIN    (clkin),`,
     `        .CLKOUT   (${c.SDIV > 1 ? '' : 'clkout'}),`,

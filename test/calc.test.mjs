@@ -81,6 +81,20 @@ for (let f = 4; f <= 625; f += 3.7) {
   const okLim = c.pfd >= 3 && c.pfd <= 500 && c.vco >= 500 && c.vco <= 1250 && c.clkout > 3.90625 && c.clkout <= 625
   eq(`пределы PLL ${f.toFixed(1)}`, okLim, true)
 }
+// ---------- 5. Tang Nano 9K: пределы GW1NR-9 C6/I5 (DS117), DEVICE и вывод такта ----------
+for (let f = 3.2; f <= 600; f += 3.7) {
+  const r = pllSearch(27, f, { useSdiv: false, board: '9k' })
+  if (!r.ok) continue
+  const c = r.best
+  const okLim = c.pfd >= 3 && c.pfd <= 400 && c.vco >= 400 && c.vco <= 1200 && c.clkout > 3.125 && c.clkout <= 600
+  eq(`пределы PLL 9K ${f.toFixed(1)}`, okLim, true)
+}
+p = pllSearch(27, 81, { board: '9k' }).best; eq('9K PLL 81', `${p.IDIV_SEL}/${p.FBDIV_SEL}/${p.ODIV_SEL}`, '0/2/8')
+eq('9K PLL 625 нельзя', pllSearch(27, 625, { board: '9k' }).best.f <= 600, true)
+eq('20K PLL выше 600 можно', pllSearch(27, 625).best.f > 600, true)
+const v9 = pllVerilog(pllSearch(27, 81, { board: '9k' }).best, 27, '9k')
+eq('9K DEVICE', v9.includes('.DEVICE       ("GW1NR-9C")'), true); eq('9K вывод 52', v9.includes('вывод 52 (Tang Nano 9K)'), true)
+eq('20K без изменений', pllVerilog(pllSearch(27, 81).best).includes('// 27 МГц, вывод 4\n'), true)
 writeFileSync(join(dir, 'pll_example.v'), pllVerilog(pllSearch(27, 81).best))
 
 console.log(`Проверок: ${passes + fails}, ошибок: ${fails}`)

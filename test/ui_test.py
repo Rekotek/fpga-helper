@@ -65,6 +65,13 @@ with sync_playwright() as p:
     eq("PLL 48 кГц", row[2:6], ["2", "42", "2", "14"])
     P.locator('[data-t="sdiv"]').uncheck(); P.locator('[data-t="want"]').fill("74.25"); pg.wait_for_timeout(300)
     open("test/ui_pll.v", "w").write(P.locator('[data-r="code"]').inner_text())
+    # 9K: пределы GW1NR-9 (CLKOUT до 600 МГц), DEVICE и вывод такта
+    P.locator('[data-t="board"]').select_option("9k"); P.locator('[data-t="want"]').fill("625"); pg.wait_for_timeout(300)
+    row = P.locator('[data-r="row"]').first.locator("td").all_inner_texts()
+    eq("PLL 9K 625 → не выше 600", float(row[0].replace(",", ".").replace(" ", "")) <= 600, True)
+    code9 = P.locator('[data-r="code"]').inner_text()
+    eq("PLL 9K DEVICE", '"GW1NR-9C"' in code9 and "вывод 52" in code9, True)
+    P.locator('[data-t="board"]').select_option("20k"); pg.wait_for_timeout(200)
 
     # --- Числа
     N.locator('[data-t="num"]').fill("-1000"); N.locator('[data-t="width"]').fill("16"); pg.wait_for_timeout(100)

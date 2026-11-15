@@ -52,6 +52,26 @@ if command -v nextpnr-himbaechel >/dev/null 2>&1 && command -v gowin_pack >/dev/
 fi
 rm -rf "$T2"
 
+echo "== Tang Nano 9K: первый проект и две платы по UART"
+T4=$(mktemp -d); W=$S/twoboard
+iverilog -g2005 -o "$T4/b9.vvp" $S/board9k/tb_top.v $S/board9k/top.v $S/button.v && (cd "$T4" && vvp -n b9.vvp) | grep -E "ТЕСТ|ОШИБ"
+iverilog -g2005 -o "$T4/tw.vvp" $W/tb_link.v $W/link_ping.v $W/link_echo.v $S/uart_rx.v $S/uart_tx.v
+for pm in 0 20 -20; do (cd "$T4" && vvp -n tw.vvp +permille=$pm) | grep -E "ТЕСТ|ошибка связи" | sed "s/^/  $pm промилле: /"; done
+(cd "$T4" && vvp -n tw.vvp +permille=60) | grep -q "ТЕСТ НЕ ПРОЙДЕН" && echo "  60 промилле: связь ломается, как и ждём" || { echo "  60 промилле: тест не заметил сбоя"; exit 1; }
+if command -v nextpnr-himbaechel >/dev/null 2>&1 && command -v gowin_pack >/dev/null 2>&1; then
+  # имя;файлы;устройство;семейство;family для synth_gowin
+  for cfg in "board9k;$S/board9k/top.v $S/button.v;GW1NR-LV9QN88PC6/I5;GW1N-9C;gw1n;$S/board9k" \
+             "twoboard_9k;$W/9k/top.v $W/link_echo.v $S/uart_rx.v $S/uart_tx.v;GW1NR-LV9QN88PC6/I5;GW1N-9C;gw1n;$W/9k" \
+             "twoboard_20k;$W/20k/top.v $W/link_ping.v $S/uart_rx.v $S/uart_tx.v;GW2AR-LV18QN88C8/I7;GW2A-18C;gw2a;$W/20k"; do
+    n=${cfg%%;*}; r=${cfg#*;}; src=${r%%;*}; r=${r#*;}; dev=${r%%;*}; r=${r#*;}; fam=${r%%;*}; r=${r#*;}; yf=${r%%;*}; dir=${r#*;}
+    D="$T4/$n"; mkdir -p "$D"; cp $src $dir/top.cst "$D"
+    (cd "$D" && yosys -q -p "read_verilog $(cd "$D" && ls *.v | tr '\n' ' '); synth_gowin -top top -family $yf -json top.json" 2>/dev/null \
+      && nextpnr-himbaechel --json top.json --write pnr.json --device $dev --vopt family=$fam --vopt cst=top.cst --freq 27 2>pnr.log \
+      && gowin_pack -d $fam -o top.fs pnr.json) && echo "$n: top.fs OK, $(grep -o 'PASS at 27.00 MHz' "$D/pnr.log" | tail -1)" || { echo "$n: ОШИБКА СБОРКИ"; exit 1; }
+  done
+fi
+rm -rf "$T4"
+
 echo "== Справочник языка: примеры"
 T3=$(mktemp -d); R=docs/snippets/ref
 cp $R/ram.hex "$T3"; cp $R/ram.hex "$T3/prog.hex"
