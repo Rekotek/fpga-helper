@@ -46,5 +46,6 @@ npm run test:ui         # Playwright: калькуляторы, LUT, венти�
 
 - Новый модуль: положить в `docs/snippets/`, добавить в `test/tb_snippets.v` и `test/check.sh`, вставить на страницу через `<<< @/snippets/имя.v`.
 - Новая ошибка: строка в `docs/help/errors.md` (только воспроизведённые сообщения).
-- Справочник языка: примеры вставляются регионами из `docs/snippets/ref/` (проверяет `tb_ref.v`), сообщения из раздела «Ошибка» воспроизводит `test/ref/check.sh`.
+- Справочник языка: примеры вставляются регионами из `docs/snippets/ref/` (проверяют `tb_ref.v` и `tb_lang.v`; напечатанные на страницах строки вывода `tb_lang.v` сверяет `test/check.sh`), сообщения из раздела «Ошибка» воспроизводит `test/ref/check.sh`.
+- Файлы `.cst`/`.sdc`: базовый `docs/snippets/cst/top.cst` собирается до `top.fs`, сообщения со страницы воспроизводит `test/cst/check.sh` (нужны nextpnr-himbaechel и gowin_pack).
 - Новая страница: файл `.md` в папке раздела и пункт в `sidebar` этого раздела в `docs/.vitepress/config.mts`.

@@ -89,9 +89,45 @@ if command -v yosys >/dev/null 2>&1; then
 fi
 rm -rf "$T3"
 
+echo "== Справочник языка: generate, директивы, системные задачи, весь язык"
+T5=$(mktemp -d ./tmp_lang.XXXXXX)   # внутри репозитория: yowasp видит только текущую папку
+LANG_SRC="$R/tb_lang.v $R/gen.v $R/sync2.v $R/more.v $R/skeleton.v"
+iverilog -g2005 -Wall -o "$T5/l.vvp" $LANG_SRC 2>&1 | grep -v timescale | grep . && exit 1
+(cd "$T5" && vvp -n l.vvp +permille=20) >"$T5/out.txt"
+grep -E "ТЕСТ|ОШИБ" "$T5/out.txt"
+# строки, напечатанные на страницах справочника, — настоящий вывод
+for line in "'b101    → 00000101" "8'bz     → zzzzzzzz" "8'bx1    → xxxxxxx1" "-8'd3    → 11111101 = 253" \
+            "'hFFF    → ff" "8'o17    → 15" "avg8 = 22, avg9 = 150" "4'd15 + 1'b1 = 0" \
+            "m & n == 2:   0000" "(m & n) == 2: 1" "u == 0 не истина: u = xxxx" \
+            "\$clog2: 1→0 2→1 8→3 9→4 27 млн→25" "%b 01000001 | %o 101 | %d [ 65] | %0d [65] | %h 41 | %c A" \
+            "%s Hi | %m tb_lang | %5d [   42] | %f 3.500000 | %e 3.500000e+00" "HALF = 13499999" "обычный режим" \
+            "\$display: r = 1" "\$strobe:  r = 0" "case  1x00 → 0" "casez 1x00 → 3" "casex 1x00 → 2" \
+            "\$random % 10:   -8 -8 2" "{\$random} % 10: 2 6 3" "permille = 20"; do
+  grep -qF -- "$line" "$T5/out.txt" || { echo "нет строки «$line»"; cat "$T5/out.txt"; exit 1; }
+done
+echo "строки со страниц: OK"
+iverilog -g2005 -DFAST_SIM -o "$T5/f.vvp" $LANG_SRC && (cd "$T5" && vvp -n f.vvp) | grep -q "режим FAST_SIM" && echo "-DFAST_SIM: OK"
+if command -v yosys >/dev/null 2>&1; then
+  cp $R/gen.v $R/sync2.v $R/more.v $R/skeleton.v "$T5"
+  for m in gen more sync2 skeleton; do
+    if (cd "$T5" && yosys -q -p "read_verilog gen.v sync2.v more.v skeleton.v; synth_gowin -top $m -family gw2a" >"$m.log" 2>&1) && ! grep -q Warning "$T5/$m.log"; then
+      echo "$m: OK, без предупреждений"
+    else
+      echo "$m: ОШИБКА"; cat "$T5/$m.log"; exit 1
+    fi
+  done
+fi
+rm -rf "$T5"
+
 echo "== Справочник языка: ошибки"
 sh test/ref/check.sh >/tmp/ref_check.log 2>&1 || { cat /tmp/ref_check.log; exit 1; }
 tail -1 /tmp/ref_check.log
+
+if command -v nextpnr-himbaechel >/dev/null 2>&1 && command -v gowin_pack >/dev/null 2>&1; then
+  echo "== Файлы .cst и .sdc"
+  sh test/cst/check.sh >/tmp/cst_check.log 2>&1 || { cat /tmp/cst_check.log; exit 1; }
+  tail -1 /tmp/cst_check.log
+fi
 
 echo "== Стиль кода: плохо → хорошо"
 sh test/style/check.sh

@@ -15,7 +15,11 @@
 
 | Сообщение | Причина | Исправление |
 | --- | --- | --- |
-| `ERROR: Unconstrained IO` | Порт есть в `top`, а в `.cst` нет строки с таким же именем (`led3` вместо `led[3]`) | Добавить `IO_LOC` и `IO_PORT` с точным именем |
+| `ERROR: Unconstrained IO` | Порт есть в `top`, а в `.cst` нет строки с таким же именем (`led3` вместо `led[3]`) или две команды на одной строке — вторая молча пропадает | Добавить `IO_LOC` и `IO_PORT` с точным именем |
+| `Exception: Different IO standard for bank 1: …` (gowin_pack) | у одного из портов банка нет `IO_TYPE` (по умолчанию `LVCMOS18`) или стоит другой | `IO_TYPE=LVCMOS33` у каждого порта — [`.cst`](/board/constraints#io-type) |
+| `Warning: Invalid constraint: …` | строка `.cst` записана не так: нет `;`, строчные буквы, `#` вместо `//` | [правила записи `.cst`](/board/constraints#правила-записи) |
+| `KeyError: '32'` (gowin_pack) | недопустимое значение атрибута в `.cst` (`DRIVE=32`) | [значения атрибутов](/board/constraints#drive) |
+| `ERROR: Unsupported SDC command '…'` | в `.sdc` что-то кроме `create_clock` | [`.sdc`](/board/constraints#sdc) |
 | ``ERROR: Module `\uart_tx' … is not part of the design`` | Файл модуля не в `SRC` | `SRC = top.v uart_tx.v` |
 | Icarus: `Unknown module type: uart_tx` | Файл модуля не передан в `iverilog` | Добавить в `SRC`/`SIM_SRC` |
 | `port strat is not a port of tx0` / `does not have a port named 'strat'` | Опечатка в имени порта экземпляра | Имена — как в заголовке модуля |

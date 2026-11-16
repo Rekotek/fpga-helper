@@ -55,6 +55,39 @@ bad_index.v:3: warning: Constant bit select [8] is after vector data[7:0].
 bad_index.v:3: Warning: Range select out of bounds on signal `\data': Setting result bit to undef.
 ```
 
+## Часть шины с переменным началом: `+:` и `-:` {#indexed}
+
+<Badge type="tip" text="схема" /> <Badge type="info" text="тестбенч" />
+
+`data[7:4]` работает, только если обе границы — константы. Если начало куска зависит от сигнала (взять k-й байт слова), пишут **начало и ширину**: `+:` — вверх от начала, `-:` — вниз. Ширина должна быть константой.
+
+**Синтаксис**
+
+```verilog
+word[8*k +: 8]          // биты 8k … 8k+7
+word[8*k + 7 -: 8]      // то же: 8 бит вниз от 8k+7
+word[0 +: 4]            // = word[3:0]
+```
+
+**Пример** (справочник: k-й байт 32-битного слова — мультиплексор 4 → 1)
+
+<<< @/snippets/ref/more.v#partsel{verilog}
+
+**Ошибка 1.** Обе границы через сигнал: `word[8*k+7 : 8*k]`.
+
+```text
+bad_partsel.v:2: error: A reference to a wire or reg (`k') is not allowed in a constant expression.
+bad_partsel.v:2: error: Part select expressions must be constant.
+```
+
+**Ошибка 2.** Ширина — сигнал: `word[8*k +: w]` → `error: Indexed part widths must be constant and greater than zero.` Ширина шины — это число проводов, оно не может меняться во время работы.
+
+## Порядок индексов: `[7:0]` и `[0:7]` {#range}
+
+<Badge type="tip" text="схема" /> <Badge type="info" text="тестбенч" />
+
+Первым пишется номер **старшего** (левого) бита. В курсе всегда `[N-1:0]`: старший слева, `[0]` — младший, как в записи числа. `[0:7]` тоже законно, но тогда `data[0]` — старший бит, и `data[3:0]` становится ошибкой (нужно `data[0:3]`). У массивов памяти наоборот принято `[0:N-1]` — это номера слов, а не битов ([массивы](/verilog/ref/memory#array)).
+
 ## Склейка `{ }` {#concat}
 
 <Badge type="tip" text="схема" /> <Badge type="info" text="тестбенч" /> уроки 5, 15 · [подробно](/verilog/always#сдвиг-и-склеика)

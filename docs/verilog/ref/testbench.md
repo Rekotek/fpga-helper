@@ -168,6 +168,8 @@ bad_func_wait.v:6: error: functions cannot have event statements.
 
 <Badge type="info" text="тестбенч" /> уроки 4, 6 · [таблица форматов](/verilog/testbench#печать)
 
+Полная таблица форматов `%`, а также `$strobe`, `$monitor`, `$random` и ключи командной строки — в статье [Системные задачи](/verilog/ref/system).
+
 `$display` — строка с переводом строки, `$write` — без него. Форматы: `%d` `%0d` `%h` `%b` `%c` `%s` `%t`.
 
 **Синтаксис**

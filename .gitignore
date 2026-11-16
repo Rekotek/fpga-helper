@@ -7,3 +7,4 @@ docs/.vitepress/cache/
 .DS_Store
 test/ui_lut.json
 test/ui_pll.v
+tmp_*/

@@ -45,6 +45,38 @@ expect func-wait      "functions cannot have event statements"  ivl $D/bad_func_
 expect noinit          "clk = x"                                   sim $D/bad_noinit.v
 expect neq             "!= пропустил"                              sim $D/bad_neq.v
 
+# --- Запись кода, generate, директивы, системные задачи, железо (2026-11-17) ---
+synm () { yosys -q -p "read_verilog $*; synth_gowin -top top -family gw2a"; }
+S=docs/snippets/ref
+expect comment         "bad_comment.v:2: error: Possible nested comment." ivl $D/bad_comment.v
+expect cyr-name        "bad_cyr_name.v:2: syntax error"             ivl $D/bad_cyr_name.v
+expect cyr-name-2      "I give up."                                 ivl $D/bad_cyr_name.v
+expect genvar          "genvar is missing for generate \"loop\" variable 'i'." ivl $D/bad_genvar.v
+expect genvar-yosys    "is not a genvar!"                           syn $D/bad_genvar.v
+expect genport         "bad_genport.v:5: warning: Port 2 (d) of sync2 expects 1 bits, got 4." ivl $D/bad_genport.v $S/sync2.v
+expect genport-yosys   "Warning: Resizing cell port top.g_sync[3].s0.d from 4 bits to 1 bits." synm $D/bad_genport.v $S/sync2.v
+expect order-yosys     "Warning: multiple conflicting drivers for top.\\btn [0]" synm $D/bad_order.v $S/sync2.v
+expect define          "bad_define.v:2: error: Unable to bind parameter \`WIDTH' in \`top'" ivl $D/bad_define.v
+expect define-semi     "bad_define2.v:2: syntax error"              ivl $D/bad_define2.v
+expect define-semi-y   "syntax error, unexpected ';'"               syn $D/bad_define2.v
+expect undef           "bad_undef.v:2: warning: macro WIDTHH undefined (and assumed null) at this point." ivl $D/bad_undef.v
+expect undef-yosys     "undefined macro \`WIDTHH."                  syn $D/bad_undef.v
+expect include         "bad_include.v:2: Include file board.vh not found" ivl $D/bad_include.v
+expect include-yosys   "Can't open include file \`board.vh'!"       syn $D/bad_include.v
+expect nettype         "bad_nettype.v:3: error: Net ledd is not defined in this context." ivl $D/bad_nettype.v
+expect nettype-yosys   "is implicitly declared and \`default_nettype is set to none." syn $D/bad_nettype.v
+expect fmt             "bad_fmt.v:2: missing argument for \$display<%d>." sim $D/bad_fmt.v
+expect fmt-out         "a=          5 b=<%d>"                        sim $D/bad_fmt.v
+expect partsel         "Part select expressions must be constant."  ivl $D/bad_partsel.v
+expect partsel-k       "A reference to a wire or reg (\`k') is not allowed in a constant expression." ivl $D/bad_partsel.v
+expect partsel-w       "Indexed part widths must be constant and greater than zero." ivl $D/bad_partsel_w.v
+expect range           "part select d[3:0] is out of order."        ivl $D/bad_range.v
+expect async           "bad_async.v:2: ERROR:Found non-synthesizable event list!" syn $D/bad_async.v
+expect while           "ERROR:While loops are only allowed in constant functions!" syn $D/bad_while.v
+expect wait-syn        "ERROR:Can't resolve task name \`\\wait'."   syn $D/bad_wait.v
+expect module-missing  "ERROR: Module \`\\FOOBAR' referenced in module \`\\top' in cell \`\\u0' is not part of the design." syn $D/bad_module.v
+expect readmem-yosys-2 "ERROR:Can not open file \`nofile.hex\` for \\\$readmemh." syn $D/bad_readmem.v
+
 # Синтез молча выбрасывает задержку: ни одного предупреждения
 if syn $D/bad_delay.v 2>&1 | grep -q .; then echo "delay: есть сообщения"; fail=1; else echo "delay: OK (молча)"; fi
 # Без $finish симуляция не кончается (timeout = код 124)
