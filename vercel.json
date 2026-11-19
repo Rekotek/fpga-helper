@@ -5,6 +5,11 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/verilog/ref/intro",
+      "destination": "/verilog/basics",
+      "permanent": true
+    },
+    {
       "source": "/errors",
       "destination": "/help/errors",
       "permanent": true

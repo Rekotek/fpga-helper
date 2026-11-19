@@ -119,8 +119,8 @@ if command -v yosys >/dev/null 2>&1; then
 fi
 rm -rf "$T5"
 
-echo "== Справочник языка: введение"
-T6=$(mktemp -d ./tmp_intro.XXXXXX); I=$R/intro
+echo "== Основы Verilog: примеры страницы"
+T6=$(mktemp -d ./tmp_intro.XXXXXX); I=docs/snippets/basics
 iverilog -g2005 -Wall -o "$T6/i.vvp" $I/tb_intro.v $I/blink.v 2>&1 | grep -v timescale | grep . && exit 1
 (cd "$T6" && vvp -n i.vvp) >"$T6/out.txt"
 grep -E "ТЕСТ|ОШИБ" "$T6/out.txt"
