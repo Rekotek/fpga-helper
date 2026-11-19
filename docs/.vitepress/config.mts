@@ -53,6 +53,7 @@ export default defineConfig({
           text: 'Справочник языка',
           items: [
             { text: 'Указатель', link: '/verilog/ref/' },
+            { text: '0. Введение: модель языка', link: '/verilog/ref/intro' },
             { text: '1. Запись кода: числа, имена', link: '/verilog/ref/lexical' },
             { text: '2. Модуль и связи', link: '/verilog/ref/module' },
             { text: '3. Числа, шины, склейка', link: '/verilog/ref/data' },

@@ -119,6 +119,27 @@ if command -v yosys >/dev/null 2>&1; then
 fi
 rm -rf "$T5"
 
+echo "== Справочник языка: введение"
+T6=$(mktemp -d ./tmp_intro.XXXXXX); I=$R/intro
+iverilog -g2005 -Wall -o "$T6/i.vvp" $I/tb_intro.v $I/blink.v 2>&1 | grep -v timescale | grep . && exit 1
+(cd "$T6" && vvp -n i.vvp) >"$T6/out.txt"
+grep -E "ТЕСТ|ОШИБ" "$T6/out.txt"
+grep -q "ТЕСТ ПРОЙДЕН" "$T6/out.txt" || exit 1
+for line in "до:    a=0 b=1 | c=0 d=1" "такт1: a=1 b=0 | c=1 d=1" "такт2: a=0 b=1 | c=1 d=1"; do
+  grep -qF -- "$line" "$T6/out.txt" || { echo "нет строки «$line»"; cat "$T6/out.txt"; exit 1; }
+done
+echo "строки со страницы: OK"
+if command -v yosys >/dev/null 2>&1; then
+  cp $I/blink.v $I/top.v "$T6"
+  if (cd "$T6" && yosys -q -p "read_verilog blink.v top.v; synth_gowin -top top -family gw2a; tee -o stat.txt stat" >"syn.log" 2>&1) && ! grep -q Warning "$T6/syn.log" \
+     && [ "$(grep -E '^ +[0-9]+ +DFF' "$T6/stat.txt" | awk '{s+=$1} END {print s}')" = 52 ]; then
+    echo "intro top: OK, без предупреждений, 52 триггера (как на странице)"
+  else
+    echo "intro top: ОШИБКА"; cat "$T6/syn.log"; exit 1
+  fi
+fi
+rm -rf "$T6"
+
 echo "== Справочник языка: ошибки"
 sh test/ref/check.sh >/tmp/ref_check.log 2>&1 || { cat /tmp/ref_check.log; exit 1; }
 tail -1 /tmp/ref_check.log
