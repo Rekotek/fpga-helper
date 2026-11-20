@@ -93,6 +93,7 @@ export default defineConfig({
           text: 'Плата Tang Nano 20K',
           items: [
             { text: 'Что такое ПЛИС', link: '/board/fpga' },
+            { text: 'Тайминги: PASS и FAIL', link: '/board/timing' },
             { text: 'LUT-конструктор', link: '/board/lut' },
             { text: 'Распиновка', link: '/board/pinout' },
             { text: 'Файлы .cst и .sdc', link: '/board/constraints' },

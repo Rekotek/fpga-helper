@@ -129,6 +129,12 @@ for line in "до:    a=0 b=1 | c=0 d=1" "такт1: a=1 b=0 | c=1 d=1" "так�
   grep -qF -- "$line" "$T6/out.txt" || { echo "нет строки «$line»"; cat "$T6/out.txt"; exit 1; }
 done
 echo "строки со страницы: OK"
+iverilog -g2005 -Wall -o "$T6/w.vvp" $I/tb_waves.v $I/blink.v 2>&1 | grep -v timescale | grep . && exit 1
+(cd "$T6" && vvp -n w.vvp) | python3 scripts/waves.py "$T6" || exit 1
+for f in wave_cnt.md wave_assign.md; do
+  cmp -s "$T6/$f" "$I/$f" || { echo "$f устарел: пересоберите vvp -n … | python3 scripts/waves.py $I"; exit 1; }
+done
+echo "временные диаграммы совпадают с симуляцией: OK"
 if command -v yosys >/dev/null 2>&1; then
   cp $I/blink.v $I/top.v "$T6"
   if (cd "$T6" && yosys -q -p "read_verilog blink.v top.v; synth_gowin -top top -family gw2a; tee -o stat.txt stat" >"syn.log" 2>&1) && ! grep -q Warning "$T6/syn.log" \
@@ -139,6 +145,30 @@ if command -v yosys >/dev/null 2>&1; then
   fi
 fi
 rm -rf "$T6"
+
+echo "== Тайминги: примеры страницы"
+T7=$(mktemp -d ./tmp_timing.XXXXXX); TM=docs/snippets/timing
+iverilog -g2005 -Wall -o "$T7/s.vvp" $TM/tb_sum.v $TM/sum_comb.v $TM/sum_pipe.v 2>&1 | grep -v timescale | grep . && exit 1
+(cd "$T7" && vvp -n s.vvp) | grep -E "ТЕСТ|ОШИБ" | tee "$T7/out.txt"
+grep -q "ТЕСТ ПРОЙДЕН" "$T7/out.txt" || exit 1
+if command -v yosys >/dev/null 2>&1; then
+  cp $TM/sum_comb.v $TM/sum_pipe.v $TM/top.cst "$T7"
+  for m in sum_comb sum_pipe; do
+    (cd "$T7" && yosys -q -p "read_verilog $m.v; synth_gowin -top $m -json $m.json" >"$m.log" 2>&1) && ! grep -q Warning "$T7/$m.log" \
+      || { echo "$m: ОШИБКА СИНТЕЗА"; cat "$T7/$m.log"; exit 1; }
+  done
+  if command -v nextpnr-himbaechel >/dev/null 2>&1; then
+    # на странице: при 250 МГц однотактная сумма — FAIL, конвейер — PASS
+    for cfg in "sum_comb FAIL" "sum_pipe PASS"; do
+      m=${cfg% *}; want=${cfg#* }
+      (cd "$T7" && nextpnr-himbaechel --json $m.json --write $m.pnr.json --device GW2AR-LV18QN88C8/I7 \
+         --vopt family=GW2A-18C --vopt cst=top.cst --freq 250 >$m.pnr.log 2>&1) || true   # при FAIL nextpnr выходит с ошибкой — так и ждём
+      grep -q "($want at 250.00 MHz)" "$T7/$m.pnr.log" && echo "$m при 250 МГц: $want, как на странице" \
+        || { echo "$m: ждали $want при 250 МГц"; grep "Max frequency" "$T7/$m.pnr.log"; exit 1; }
+    done
+  fi
+fi
+rm -rf "$T7"
 
 echo "== Справочник языка: ошибки"
 sh test/ref/check.sh >/tmp/ref_check.log 2>&1 || { cat /tmp/ref_check.log; exit 1; }
