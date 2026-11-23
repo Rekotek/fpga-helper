@@ -7,13 +7,17 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
   srcExclude: ['snippets/**'],
-  head: [['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }]],
+  head: [
+    ['link', { rel: 'icon', href: '/favicon.ico', sizes: '32x32' }],
+    ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
+    ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+  ],
   markdown: {
     lineNumbers: false,
     theme: { light: 'github-light', dark: 'github-dark' },
   },
   themeConfig: {
-    logo: '/favicon.svg',
+    logo: '/logo.svg',
     nav: [
       { text: 'Начало', link: '/start/', activeMatch: '^/start/' },
       { text: 'Плата', link: '/board/fpga', activeMatch: '^/board/' },

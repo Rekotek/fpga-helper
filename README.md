@@ -15,7 +15,7 @@ docs/
   tools/                калькуляторы, команды, Makefile, горячие клавиши
   help/                 ошибка → причина → исправление, словарик
   snippets/             проверенные .v-файлы; страницы вставляют их через <<< @/snippets/...
-  public/               favicon, Makefile, pinout.html, lut.html, gates.html (интерактив в iframe), fpga-start.zip
+  public/               favicon (.svg/.ico), logo.svg, apple-touch-icon.png, Makefile, pinout.html, lut.html, gates.html (интерактив в iframe), fpga-start.zip
 scripts/make-starter.sh пересобирает fpga-start.zip из docs/snippets/blink и Makefile
 test/                   тестбенч шаблонов и скрипт проверки
 ```
